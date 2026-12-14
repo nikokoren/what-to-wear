@@ -4,7 +4,7 @@ The redesign as one fork: the fact line and the sarcastic line, Visual
 Forecast, jokes about current events, and the new form. Everything here
 is built by `python3 tools/build_beta.py`; don't edit it by hand.
 
-**Current beta: `@b179b52`** (the commit to put in the texts URL below).
+**Current beta: `@8af789f`** (the commit to put in the texts URL below).
 
 For an existing beta fork, update both polling URLs, the shared markup
 and all four views. Dry outfits can now show sunglasses. The weather
@@ -21,7 +21,7 @@ forecast for the evening preview.
 
    ```
    https://api.open-meteo.com/v1/forecast?latitude={{ lat_lon | split: ',' | first | strip | default: latitude }}&longitude={{ lat_lon | split: ',' | last | strip | default: longitude }}&hourly=temperature_2m,precipitation_probability,apparent_temperature,weather_code,sunshine_duration,is_day&current=temperature_2m,apparent_temperature,weather_code,is_day&forecast_days=2&timezone=auto
-   https://cdn.jsdelivr.net/gh/nikokoren/what-to-wear@b179b52/beta/lang/{{ language | default: 'en' }}.json
+   https://cdn.jsdelivr.net/gh/nikokoren/what-to-wear@8af789f/beta/lang/{{ language | default: 'en' }}.json
    ```
 
    No `#` anywhere: in a URL it starts a fragment, which never reaches
