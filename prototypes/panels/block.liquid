@@ -172,6 +172,9 @@ after the fact + flavour block and the picture.
   {%- assign p_wet = is_now_precip | append: '' -%}
   {%- assign p_snow = is_now_snow | append: '' -%}
   {%- assign p_hour = '' -%}
+  {%- assign p_start = now_index | append: '' -%}
+  {%- assign panel_starts = '' -%}
+  {%- assign panel_wet = '' -%}
   {%- for kind in bk -%}
     {%- assign idx0 = forloop.index0 -%}
     {%- assign flag = keep2 | slice: idx0 -%}
@@ -180,6 +183,7 @@ after the fact + flavour block and the picture.
       {%- assign p_wet = p_wet | append: ',' | append: bw[idx0] -%}
       {%- assign p_snow = p_snow | append: ',' | append: bs[idx0] -%}
       {%- assign bix = bi[idx0] | plus: 0 -%}
+      {%- assign p_start = p_start | append: ',' | append: bix -%}
       {%- assign hr = h.time[bix] | slice: 11, 2 | plus: 0 -%}
       {%- assign p_hour = p_hour | append: ',' | append: hr -%}
     {%- elsif bw[idx0] == '1' -%}
@@ -208,6 +212,7 @@ after the fact + flavour block and the picture.
   {%- assign pw = p_wet | split: ',' -%}
   {%- assign ps = p_snow | split: ',' -%}
   {%- assign ph = p_hour | split: ',' -%}
+  {%- assign starts = p_start | split: ',' -%}
   {%- assign prev_slug = '' -%}
   {%- for rk in pr -%}
     {%- assign n0 = forloop.index0 -%}
@@ -236,12 +241,46 @@ after the fact + flavour block and the picture.
         {%- assign panel_slugs = panel_slugs | append: '|' -%}
         {%- assign panel_labels = panel_labels | append: '|' -%}
       {%- endunless -%}
+      {%- assign panel_wet = panel_wet | append: pw[n0] -%}
+      {%- assign panel_starts = panel_starts | append: starts[n0] | append: ',' -%}
       {%- assign panel_slugs = panel_slugs | append: this_slug -%}
       {%- assign panel_labels = panel_labels | append: label -%}
     {%- endif -%}
     {%- assign prev_slug = this_slug -%}
   {%- endfor -%}
   {%- assign panel_n = panel_slugs | split: '|' | size -%}
+
+  {%- comment %} Decorate only after identical panels have merged. Sunshine at j
+  covers [j-1,j). Require two hours, or 2/3 of a shorter stretch. {%- endcomment %}
+  {%- assign boundaries = panel_starts | append: end_index | split: ',' -%}
+  {%- assign plain_panels = panel_slugs | split: '|' -%}
+  {%- assign panel_slugs = '' -%}
+  {%- for plain in plain_panels -%}
+    {%- assign use_sun = false -%}
+    {%- unless forloop.first -%}
+      {%- assign panel_slugs = panel_slugs | append: '|' -%}
+    {%- endunless -%}
+    {%- assign wet_flag = panel_wet | slice: forloop.index0 -%}
+    {%- if wet_flag == '0' and plain contains '_dry' -%}
+      {%- if forloop.first -%}
+        {%- assign use_sun = sunny_now -%}
+      {%- elsif h.sunshine_duration -%}
+        {%- assign begin_idx = boundaries[forloop.index0] | plus: 0 -%}
+        {%- assign stop_idx = boundaries[forloop.index] | plus: 0 -%}
+        {%- if stop_idx > begin_idx and h.is_day[begin_idx] == 1 -%}
+          {%- assign needed = stop_idx | minus: begin_idx | times: 2400 | at_most: 7200 -%}
+          {%- assign first_end = begin_idx | plus: 1 -%}
+          {%- assign seconds = 0 -%}
+          {%- for j in (first_end..stop_idx) -%}
+            {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+          {%- endfor -%}
+          {%- if seconds >= needed -%}{%- assign use_sun = true -%}{%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+    {%- assign panel_slugs = panel_slugs | append: plain -%}
+    {%- if use_sun -%}{%- assign panel_slugs = panel_slugs | append: '_sun' -%}{%- endif -%}
+  {%- endfor -%}
 
   {%- comment %} Words: "this works all day" for one panel; the sarcastic line at On and 11. {%- endcomment %}
   {%- if show_future_suggestions == 'on' and texts_ok -%}

@@ -341,6 +341,14 @@ single contains test instead of a chained and/or condition.
   {%- assign temp_c = cw.apparent_temperature | default: cw.temperature_2m | default: 0 | plus: 0 -%}
   {%- assign wmo = cw.weather_code | default: 0 | plus: 0 -%}
 
+  {%- comment %} Missing codes default to clear elsewhere. Require an actual observation here. {%- endcomment %}
+  {%- assign sunny_now = false -%}
+  {%- if cw.is_day == 1 -%}
+    {%- if cw.weather_code == 0 or cw.weather_code == 1 -%}
+      {%- assign sunny_now = true -%}
+    {%- endif -%}
+  {%- endif -%}
+
   {%- assign wmo_probe = ',' | append: wmo | append: ',' -%}
   {%- if RAIN_CODES contains wmo_probe -%}
     {%- assign is_now_precip = 1 -%}
@@ -1311,6 +1319,9 @@ later; the words carry what's coming.
   {%- assign sprite_url = error_sprite_url -%}
   {%- assign fallback_sprite_url = error_sprite_url -%}
 {%- else -%}
+  {%- if sunny_now and precip_suffix == 'dry' and sprite_slug == weather_slug -%}
+    {%- assign sprite_slug = sprite_slug | append: '_sun' -%}
+  {%- endif -%}
   {%- assign sprite_url = sprite_base_url | append: sprite_slug | append: '.png' -%}
   {%- comment %}
   fallback_sprite_url is always the plain, unthemed sprite. The

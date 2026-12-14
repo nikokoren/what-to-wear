@@ -85,7 +85,7 @@ TEMPLATE = """{%- assign has_words = false -%}
   <div class="wtw-panels">
     {%- for slug in panel_slug_list %}
     <figure class="wtw-panel{% if forloop.first %} wtw-now{% endif %}">
-      <img class="image image-dither" src="{{ sprite_base_url }}{{ slug }}.png" alt="{{ slug }}">
+      <img class="image image-dither" src="{{ sprite_base_url }}{{ slug }}.png" {% if slug contains '_sun' %}onerror="this.onerror=null;this.src='{{ sprite_base_url }}{{ slug | remove: '_sun' }}.png'" {% endif %}alt="{{ slug }}">
       {%- if panel_n > 1 %}<span class="label LABEL">{{ panel_label_list[forloop.index0] }}</span>{%- endif %}
     </figure>
     {%- endfor %}

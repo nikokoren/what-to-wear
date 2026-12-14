@@ -46,7 +46,7 @@ branch, so a fork uses the same artwork the live recipe does.
    markup reads weather from `IDX_0` and phrasing from `IDX_1`.
 
    ```
-   https://api.open-meteo.com/v1/forecast?latitude={{ lat_lon | split: ',' | first | strip | default: latitude }}&longitude={{ lat_lon | split: ',' | last | strip | default: longitude }}&hourly=temperature_2m,precipitation_probability,apparent_temperature,weather_code&current=temperature_2m,apparent_temperature,weather_code&forecast_days=1&timezone=auto
+   https://api.open-meteo.com/v1/forecast?latitude={{ lat_lon | split: ',' | first | strip | default: latitude }}&longitude={{ lat_lon | split: ',' | last | strip | default: longitude }}&hourly=temperature_2m,precipitation_probability,apparent_temperature,weather_code,sunshine_duration,is_day&current=temperature_2m,apparent_temperature,weather_code,is_day&forecast_days=1&timezone=auto
    https://cdn.jsdelivr.net/gh/nikokoren/what-to-wear@<SHA>/lang/##{{ language | default: 'en' }}.json
    ```
 
