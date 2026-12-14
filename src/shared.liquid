@@ -250,12 +250,8 @@ ordinary message.
         {%- assign error_message = 'Kein Ort eingestellt. Öffne die Einstellungen und wähle einen aus.' -%}
         {%- assign error_headline = 'Kein Ort eingestellt' -%}
       {%- else -%}
-        {%- if error_key == 'error_current' -%}
-          {%- assign error_message = 'Wetterdaten konnten nicht abgerufen werden. Bitte versuche es später erneut.' -%}
-        {%- else -%}
-          {%- assign error_message = 'Wettervorhersage konnte nicht geladen werden. Bitte versuche es später erneut.' -%}
-        {%- endif -%}
-        {%- assign error_headline = 'Wetterdaten konnten nicht gelesen werden' -%}
+        {%- assign error_message = 'Wetterdaten konnten nicht geladen werden. Wir versuchen es bei der nächsten Aktualisierung erneut.' -%}
+        {%- assign error_headline = 'Keine Wetterdaten. Neuer Versuch bei der nächsten Aktualisierung.' -%}
       {%- endif -%}
     {%- else -%}
       {%- if error_key == 'error_location' -%}

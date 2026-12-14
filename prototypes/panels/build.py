@@ -74,7 +74,7 @@ STACK_LABEL = (3.5, 4.5)
 ERROR = {
     "col": """<div class="layout layout--col layout--center">
   <div class="richtext richtext--center gap w--max-[100cqw]">
-    <img class="image image--contain h--[60cqh]" src="{{ sprite_url }}" alt="Error">
+    <img class="image image--contain h--[ERROR_HEIGHTcqh] w--max-[100cqw]" src="{{ sprite_url }}" alt="Error">
     <div class="content content--center text--center w--max-[100cqw] content--base lg:content--large" data-content-limiter="true">
       <p>{{ error_message }}</p>
     </div>
@@ -269,6 +269,8 @@ from the copies the transitional markup carries.
 {%- if visual_forecast -%}{%- assign n = panel_n -%}{%- endif -%}
 """)
     err = ERROR["row" if (side or side_one) else "col"]
+    # The 404 drawing fills 84% of its PNG. Leave extra room for wrapped copy.
+    err = err.replace("ERROR_HEIGHT", "80" if view == "full" else "76")
     a.append("{%- if is_error %}\n" + err + "\n")
     a.append(evening_view(view, v))
 
