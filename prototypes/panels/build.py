@@ -272,7 +272,7 @@ from the copies the transitional markup carries.
     if view == "half_horizontal":
         err = ERROR["row"]
     else:
-        height = {"full": "80", "half_vertical": "76", "quadrant": "60"}[view]
+        height = {"full": "80", "half_vertical": "76", "quadrant": "76"}[view]
         err = ERROR["col"].replace("ERROR_HEIGHT", height)
         if view == "quadrant":
             err = err.replace("error_message", "error_headline")
