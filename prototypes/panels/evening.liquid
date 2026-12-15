@@ -204,6 +204,45 @@ was. Appended after the drawings block by prototypes/panels/build.py.
     {%- assign ev_labels = EV.all_day -%}
   {%- endif -%}
 
+  {%- comment %}
+  Decorate only the already selected tomorrow outfits. As in the daytime
+  forecast, require daylight at the start and 40 minutes of sun per hour
+  (up to two hours total). Sunshine is reported for the preceding hour.
+  A wet period can have a dry fallback drawing, so check the wet flags too.
+  {%- endcomment %}
+  {%- if h.sunshine_duration and h.is_day -%}
+    {%- assign ev_plain = ev_slugs | split: '|' -%}
+    {%- assign ev_slugs = '' -%}
+    {%- for outfit in ev_plain -%}
+      {%- assign ev_stop = t_end -%}
+      {%- if forloop.first -%}
+        {%- assign ev_start = t0 | plus: ho_from -%}
+        {%- assign wet = ev_wet -%}
+        {%- unless forloop.last -%}
+          {%- assign ev_stop = t0 | plus: nx_hour -%}
+        {%- elsif nx_wet == 1 -%}
+          {%- assign wet = 1 -%}
+        {%- endunless -%}
+      {%- else -%}
+        {%- assign ev_slugs = ev_slugs | append: '|' -%}
+        {%- assign ev_start = t0 | plus: nx_hour -%}
+        {%- assign wet = nx_wet -%}
+      {%- endif -%}
+      {%- assign ev_slugs = ev_slugs | append: outfit -%}
+      {%- if wet == 0 and outfit contains '_dry' and ev_stop > ev_start and h.is_day[ev_start] == 1 -%}
+        {%- assign needed = ev_stop | minus: ev_start | times: 2400 | at_most: 7200 -%}
+        {%- assign first_end = ev_start | plus: 1 -%}
+        {%- assign seconds = 0 -%}
+        {%- for j in (first_end..ev_stop) -%}
+          {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+        {%- endfor -%}
+        {%- if seconds >= needed -%}
+          {%- assign ev_slugs = ev_slugs | append: '_sun' -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+
   {%- comment %} Tonight: the last of today's drawings when tonight still changes, otherwise now. {%- endcomment %}
   {%- if visual_forecast -%}
     {%- assign ev_tonight_slug = panel_slug_list | last -%}

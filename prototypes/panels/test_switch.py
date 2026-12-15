@@ -481,7 +481,7 @@ TMR = [-1, -1, -1, -1, -1, -1, 0, 1, 3, 4, 6, 8, 9, 9, 9, 9, 8, 7, 6, 6, 5, 5, 5
 TMR_P = [0] * 13 + [80] * 4 + [0] * 7
 
 
-def render2(hour=20, days=2, ho=None, tmr=None, tmr_p=None, view="full", sarcasm="10", lang="en", nxt=True, forecast=True):
+def render2(hour=20, days=2, ho=None, tmr=None, tmr_p=None, view="full", sarcasm="10", lang="en", nxt=True, forecast=True, hourly=None):
     today = [8] * 6 + [9, 10, 11, 12, 12, 12, 12, 12, 12, 11, 10, 9, 9, 8, 8, 8, 8, 8]
     feels = today + (tmr or TMR)
     probs = [0] * 24 + (tmr_p if tmr_p is not None else TMR_P)
@@ -494,6 +494,7 @@ def render2(hour=20, days=2, ho=None, tmr=None, tmr_p=None, view="full", sarcasm
                         "apparent_temperature": feels[hour], "weather_code": 0},
             "hourly": {"time": times[:n], "temperature_2m": feels[:n], "apparent_temperature": feels[:n],
                        "precipitation_probability": probs[:n], "weather_code": [61 if p else 0 for p in probs][:n]}}
+    data["hourly"].update(hourly or {})
     cfg = {"language": lang, "sarcasm_level": sarcasm, "lat_lon": "48.2,16.4", "show_bottom_bar": "on",
            "show_future_suggestions": forecast, "what_to_wear_next": nxt}
     if ho is not None:
@@ -600,6 +601,29 @@ expect("no lines for this tomorrow and no .any: no evening line", "RAIN LINE" no
 seen = {("DRY ONLY" in h, "ALWAYS" in h) for h in (render2(hour=hh) for hh in (20, 21, 22, 23))}
 expect("{DRY} sentences show while it's dry", (True, False) in seen)
 TEXTS["en"] = saved
+
+# Munich: dark at departure, a lighter coat from noon, sunshine from noon to 2.
+munich = dict(tmr=[-2]*12 + [7]*12, tmr_p=[0]*24, forecast=False)
+daylight = [0]*32 + [1]*9 + [0]*7
+duration = [0]*48
+duration[36:39] = [3600, 3600, 3600]
+weather = {"is_day": daylight, "sunshine_duration": duration}
+for view in VIEWS:
+    normal = render2(view=view, **munich)
+    bright = render2(view=view, hourly=weather, **munich)
+    expect(f"only tomorrow noon wears sunglasses {view}",
+           bright.count("_dry_sun.png") == 1 and "jacket_dry_sun.png" in bright)
+    expect(f"sun preserves evening outfit count, labels and text {view}", bright.replace("_sun", "") == normal)
+duration[38] = 3599
+expect("no credit for sunshine ending at noon", "_sun.png" not in render2(hourly=weather, **munich))
+duration[38] = 3600
+expect("missing daylight", "_sun.png" not in render2(hourly={"sunshine_duration": duration}, **munich))
+expect("morning starts in darkness", "_sun.png" not in render2(hourly=weather, tmr=[7]*24, tmr_p=[0]*24))
+expect("sunny all-day outfit", "_dry_sun.png" in render2(hourly=weather, ho=9, tmr=[7]*24, tmr_p=[0]*24))
+expect("rain wins tomorrow", "_sun.png" not in render2(hourly=weather, tmr_p=[0]*12 + [95]*12))
+expect("partly cloudy now still blocks sunglasses",
+       "jacket_dry_sun.png" not in render("Yes", current={"is_day": 1, "weather_code": 2},
+                                        hourly={"sunshine_duration": [3600]*24, "is_day": [1]*24}))
 
 # The 09:00-11:00 panel takes sunshine ending at 10 and 11, never 09.
 day = {"is_day": 1}
