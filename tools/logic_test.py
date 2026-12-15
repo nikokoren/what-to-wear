@@ -82,6 +82,8 @@ def polling_fields():
             # Liquid in the query string is fine for parse_qs; only the
             # field lists matter here.
             q = parse_qs(urlsplit(line).query)
+            if q.get("forecast_days") != ["2"]:
+                raise SystemExit("The evening preview needs forecast_days=2 in the weather URL")
             return (set(q["hourly"][0].split(",")), set(q["current"][0].split(",")))
     raise SystemExit("no Open-Meteo line in config/polling_urls.txt")
 

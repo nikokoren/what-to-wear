@@ -43,9 +43,9 @@ import build_beta  # noqa: E402
 import build_transitional  # noqa: E402
 
 LIMIT = 100_000
-# The old wording step 1 carries only serves its one-day window: two
-# wordings per situation keep the 2.0 markup under the ceiling.
-STEP1_PER_KEY = 2
+# One fallback per situation keeps step 1 within the markup limit.
+# Once the texts URL arrives, devices use the full release pools.
+STEP1_PER_KEY = 1
 OFFSET = 7200
 STEP1_HEADER = """{%- comment %}
 What to Wear {version}, rollout step 1. Built by tools/build_release.py:

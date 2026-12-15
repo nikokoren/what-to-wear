@@ -5,8 +5,9 @@
 - [x] Artwork complete. All 27 sprites are in place.
 - [x] Beta testing complete. The owner confirmed the layouts and sunglasses
   and accepted rain and snow based on prior use.
-- [ ] Match the release weather URL to the tested two-day beta forecast.
-- [ ] Add a contact method to About and review the English and German changelog.
+- [x] Match the release weather URL to the tested two-day beta forecast.
+- [x] Review and add the English and German 2.0 changelog to About.
+- [ ] Add a contact method to About.
 - [ ] Build and validate 2.0.0, then follow the rollout in `docs/MIGRATION.md`.
 
 The older notes below describe earlier builds. This checklist supersedes
