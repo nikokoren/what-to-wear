@@ -1,409 +1,237 @@
 {%- comment %}
-================================================================
-WHAT TO WEAR, v3 - shared markup
-================================================================
+Note to self:
+This plugin picks an outfit sprite for the current weather
+and shows a short hint about how the rest of the day will change.
 
-All user-facing phrasing now lives outside this file, in
-lang/<code>.json, fetched as the SECOND polling URL. See
-docs/MIGRATION.md before changing the plugin's polling config,
-because the order of the two rollout steps matters.
+Below I set up:
+- sprite base URLs
+- form field values (location, sarcasm level, future hints)
+- shared time info (local time, day stamp)
+- weather band + outfit slug
+- future window and scenario
+- text libraries for each scenario and sarcasm level
+- final layout
 
-Polling URL box must contain exactly two lines:
-
-  https://api.open-meteo.com/v1/forecast?latitude=...&timezone=auto
-  https://cdn.jsdelivr.net/gh/nikokoren/what-to-wear@main/lang/##{{ language | default: 'en' }}.json
-
-This file reads the weather from either shape:
-  one URL   -> current / hourly at the root
-  two URLs  -> IDX_0.current / IDX_0.hourly, texts in IDX_1
-so it renders correctly before and after the polling URL changes,
-whichever order those two updates reach a device.
-
-If the texts payload is missing or 404s, today_tip comes out empty
-and the views simply hide the tip line. The sprite still renders.
-
-SPRITES
-The outfit set lives in sprites/ on main, one finished PNG per case:
-  sprites/<outfit>_<dry|rain|snow>.png           the plain outfit
-  sprites/<theme>_<outfit>_<dry|rain|snow>.png   a themed version
-with <outfit> one of BAND_NAMES below. _rain adds the umbrella and _snow
-draws snow falling (only for the outfits in SNOW_OUTFITS), both only when
-it is raining or snowing now. Rain or snow later is the words' job. The old flat files in the repo root belong to the
-published recipe and are not used here.
-================================================================
+Scenario logic v2:
+Temp hints are now classified by DESTINATION zone, not just direction.
+- zone(t): cold if t <= 7, hot if t > 27, else mid
+- warmer -> variant by zone(max_temp_future): warmer_cold / warmer / warmer_hot
+- colder -> variant by zone(min_temp_future): colder_hot / colder_mid / colder
+- temp_state additionally gated on a band change (delta alone is not enough)
+- detection is sequence aware: when both a significant warm up and a
+  significant cool down exist in the window, the EARLIER one wins
+- warm up followed by significant cool down maps to the arc scenario
+  (shed layers midday, want them back in the evening)
+- combo scenarios fall back to plain precip scenario when the temp flavor
+  contradicts the destination zone (wetter_warmer with cold dest -> wetter, etc.)
+- forecast horizon is now fixed (end of active day) instead of time boxed,
+  because sequence aware detection removes the evening cool off bias
 {%- endcomment %}
-
-
-{%- comment %} ============ TUNING ============ {%- endcomment %}
-{%- assign MIN_DELTA = 2 -%}
-{%- assign RAIN_LOW = 25 -%}
-{%- assign RAIN_HIGH = 50 -%}
-{%- assign DAY_END_HOUR = 21 -%}
-{%- comment %}
-Characters the tip may occupy before it starts crowding the sprite. Used
-to pick which of a scenario's interchangeable precipitation lines to pair
-with the temperature line. Measured against the OG device at title--large.
-{%- endcomment %}
-{%- assign TIP_BUDGET = 165 -%}
 
 {%- comment %}
-============ THE BAND LADDER ============
-The upper edge of each band in apparent degrees C, cold to warm. Seven
-edges make eight bands; anything above the last edge is the eighth.
-
-This string is the only place the ladder is written down. It used to be
-three hand-copied if/elsif chains -- one for the current temperature, one
-for the forecast high, one for the forecast low -- and they had drifted
-apart at three thresholds: freezing ended at 3 in one and 0 in the others,
-cold at 10 against 7, mild at 19 against 20.
-
-That is not cosmetic. A day going from 12 to 8 put the current reading in
-cool and the forecast low in cool as well, because 8 is over that ladder's
-7, so no band change was detected and the tip said the weather was holding
-steady while the drawing showed a hoodie and the reader needed a jacket.
-The dead zones were 0-3, 7-10 and 19-20, which is most of a European
-winter afternoon.
-
-Each step is one decision at the door. Edges were placed with
-tools/climate/ (three years of hourly data where the devices are) and are
-meant to be tuned here by hand:
-
-  1 bundled       <= -5   winter coat, hat, scarf, gloves
-  2 coat          -5..5   winter coat
-  3 jacket        5..12   jacket over long sleeves
-  4 sweater      12..18   sweater or hoodie
-  5 tee_pants    18..24   t-shirt, long pants
-  6 tee_shorts   24..30   t-shirt, shorts
-  7 heat         30..34   tank top, sandals
-  8 extreme_heat   > 34   tank top, sun hat, water
-
-Bands 5 and 6 have the same top layer, so moving between them is not a
-layer coming off or going on - see THE LONG-PANTS RULE for how the legs
-are decided instead.
+Note to self:
+Assign sprite URLs.
 {%- endcomment %}
-{%- assign BAND_EDGES = '-5,5,12,18,24,30,34' -%}
-{%- assign BAND_NAMES = 'bundled,coat,jacket,sweater,tee_pants,tee_shorts,heat,extreme_heat' -%}
-{%- comment %}
-Outfits with a snow drawing. At the default setting snow only falls on
-bundled and coat (tools/climate/: 72% and 28%); jacket is for "Do you run
-cold or warm?" shifting a snowy day warmer. An outfit not listed draws dry
-in snow.
-{%- endcomment %}
-{%- assign SNOW_OUTFITS = ',bundled,coat,jacket,' -%}
-
-
-{%- comment %} ============ SPRITE BASES ============ {%- endcomment %}
-{%- assign sprite_base_url  = 'https://raw.githubusercontent.com/nikokoren/what-to-wear/refs/heads/main/sprites/' -%}
+{%- assign sprite_base_url  = 'https://raw.githubusercontent.com/nikokoren/what-to-wear/refs/heads/main/' -%}
 {%- assign error_sprite_url = 'https://raw.githubusercontent.com/nikokoren/what-to-wear/refs/heads/main/404.png' -%}
 
-
-{%- comment %} ============ SETTINGS ============ {%- endcomment %}
+{%- comment %}
+Note to self:
+Read custom field values from the TRMNL settings.
+Using default filter to handle nil values efficiently.
+{%- endcomment %}
 {%- assign location_label_raw = trmnl.plugin_settings.custom_fields_values.location_label | default: '' -%}
-{%- assign show_future_suggestions_raw = trmnl.plugin_settings.custom_fields_values.show_future_suggestions | default: 'yes' -%}
+{%- assign latitude_str = trmnl.plugin_settings.custom_fields_values.latitude | default: '' -%}
+{%- assign longitude_str = trmnl.plugin_settings.custom_fields_values.longitude | default: '' -%}
+{%- assign show_future_suggestions_raw = trmnl.plugin_settings.custom_fields_values.show_future_suggestions | default: 'on' -%}
 {%- assign language_raw = trmnl.plugin_settings.custom_fields_values.language | default: 'en' -%}
-{%- assign sarcasm_level_raw = trmnl.plugin_settings.custom_fields_values.sarcasm_level | default: '10' -%}
+{%- assign sarcasm_level_raw = trmnl.plugin_settings.custom_fields_values.sarcasm_level | default: '0' -%}
 {%- assign show_bottom_bar = trmnl.plugin_settings.custom_fields_values.show_bottom_bar | default: 'on' -%}
-{%- assign temp_preference_raw = trmnl.plugin_settings.custom_fields_values.temp_preference | default: '0' -%}
 
 {%- comment %}
-============ PERSONAL THERMOSTAT ============
-Degrees C added to every temperature before it meets the ladder. Negative
-means the reader feels colder than the forecast says, so the day is banded
-colder and the outfit comes out warmer.
-
-A uniform shift is deliberate, and it is what makes this setting safe to
-expose. Adding the same number to every reading cannot reorder the edges,
-so the bands can never overlap or swap order no matter what is in the
-field -- there is nothing to validate, because a bad state is not
-representable. Letting anyone name seven thresholds would need ordering
-checks, and a form that can be saved in a broken state eventually is.
-
-Differences survive the shift untouched, so MIN_DELTA and every arc
-comparison behave exactly as before. Nothing on screen shows a temperature,
-so shifting is invisible except in which outfit gets drawn.
-
-Absent or unparseable is 0, which is the behaviour every existing install
-already has.
+Note to self:
+Normalise show_future_suggestions to "on" or "off"
 {%- endcomment %}
-{%- assign temp_shift = 0 -%}
-{%- assign tp_check = temp_preference_raw | strip -%}
-{%- if tp_check == '-4' or tp_check == '-2' or tp_check == '2' or tp_check == '4' -%}
-  {%- assign temp_shift = tp_check | plus: 0 -%}
-{%- endif -%}
-
 {%- assign show_future_suggestions = 'on' -%}
 {%- assign sfs_check = show_future_suggestions_raw | downcase | strip -%}
 {%- if sfs_check == 'no' or sfs_check == 'false' or sfs_check == '0' -%}
   {%- assign show_future_suggestions = 'off' -%}
 {%- endif -%}
 
+{%- comment %}
+Note to self:
+Normalise language to "en" or "de".
+Fallback to English.
+{%- endcomment -%}
 {%- assign lang = language_raw | downcase | strip -%}
-{%- if lang == '' -%}
+{%- if lang != 'de' and lang != 'en' -%}
   {%- assign lang = 'en' -%}
 {%- endif -%}
 
+{%- comment %}
+Note to self:
+Normalise sarcasm_level to one of "0", "10", "11".
+{%- endcomment %}
 {%- assign sarcasm_level = '0' -%}
 {%- assign sarc_check = sarcasm_level_raw | strip -%}
 {%- if sarc_check == '10' or sarc_check == '11' -%}
   {%- assign sarcasm_level = sarc_check -%}
 {%- endif -%}
 
+{%- comment %}
+Note to self:
+If the user did not give a label, I show nothing in the title bar.
+{%- endcomment %}
 {%- assign location_label = location_label_raw -%}
 
-
 {%- comment %}
-============ DATA SOURCES ============
-IDX_0 only exists once a second polling URL is configured. Testing
-for it is what lets one copy of this markup serve both shapes.
+Note to self:
+Get current weather and hourly objects from the Open Meteo recipe.
+If either is missing, I treat it as an error and show an error message.
 {%- endcomment %}
-{%- assign texts = nil -%}
-{%- if IDX_0 -%}
-  {%- assign cw = IDX_0.current -%}
-  {%- assign h = IDX_0.hourly -%}
-  {%- assign wx_offset = IDX_0.utc_offset_seconds -%}
-  {%- assign texts = IDX_1 -%}
-{%- else -%}
-  {%- assign cw = current -%}
-  {%- assign h = hourly -%}
-  {%- assign wx_offset = utc_offset_seconds -%}
-{%- endif -%}
-
-{%- comment %} A texts payload that did not parse has no meta.code. {%- endcomment %}
-{%- assign texts_ok = false -%}
-{%- if texts.meta.code -%}
-  {%- assign texts_ok = true -%}
-{%- endif -%}
-
-{%- assign now_time = cw.time -%}
-
-
-{%- comment %} ============ DATA PRESENCE ============ {%- endcomment %}
+{%- assign cw = current -%}
+{%- assign h = hourly -%}
 {%- assign is_error = false -%}
 {%- assign error_message = '' -%}
-{%- assign error_headline = '' -%}
 
 {%- if cw == nil -%}
   {%- assign is_error = true -%}
-  {%- assign error_key = 'error_current' -%}
+  {%- if lang == 'de' -%}
+    {%- assign error_message = 'Wetterdaten konnten nicht abgerufen werden. Bitte versuche es spÃ¤ter erneut.' -%}
+  {%- else -%}
+    {%- assign error_message = 'Unable to retrieve weather data. Please try again later.' -%}
+  {%- endif -%}
 {%- elsif h == nil -%}
   {%- assign is_error = true -%}
-  {%- assign error_key = 'error_hourly' -%}
+  {%- if lang == 'de' -%}
+    {%- assign error_message = 'Wettervorhersage konnte nicht geladen werden. Bitte versuche es spÃ¤ter erneut.' -%}
+  {%- else -%}
+    {%- assign error_message = 'Unable to load forecast data. Please try again later.' -%}
+  {%- endif -%}
 {%- endif -%}
 
 {%- comment %}
-============ NO LOCATION IS NOT A WEATHER OUTAGE ============
-With no coordinates the polling URL asks Open-Meteo for latitude= and
-longitude=, which answers 200 with a zero-byte body rather than an error.
-That lands here as a missing payload and used to read "Please try again
-later", which is advice that can never work: waiting does not set a
-location. Say what would actually fix it.
-
-Both fields are read, because an install predating lat_lon still has its
-coordinates in latitude/longitude and the polling URL falls back to them.
-If either holds anything, a missing payload is a real outage and keeps the
-ordinary message.
+Note to self:
+Shared time info.
+Prefer API time, fallback to device time if unavailable.
 {%- endcomment %}
-{%- assign has_location = false -%}
-{%- assign lat_lon_set = trmnl.plugin_settings.custom_fields_values.lat_lon | default: '' | strip -%}
-{%- assign latitude_set = trmnl.plugin_settings.custom_fields_values.latitude | default: '' | strip -%}
-{%- if lat_lon_set != '' or latitude_set != '' -%}
-  {%- assign has_location = true -%}
-{%- endif -%}
-{%- if is_error and has_location == false -%}
-  {%- assign error_key = 'error_location' -%}
-{%- endif -%}
-
-{%- if is_error -%}
-  {%- if texts_ok -%}
-    {%- assign error_message = texts.ui[error_key] -%}
-    {%- assign error_headline = texts.ui.error_short -%}
-    {%- if error_key == 'error_location' and texts.ui.error_location_short -%}
-      {%- assign error_headline = texts.ui.error_location_short -%}
-    {%- endif -%}
-  {%- endif -%}
-  {%- comment %}
-  Hardcoded fallback: the texts payload is exactly what may be
-  missing when the weather payload is missing too, and an error
-  screen with no words on it helps nobody.
-  {%- endcomment %}
-  {%- if error_message == '' or error_message == nil -%}
-    {%- if lang == 'de' -%}
-      {%- if error_key == 'error_location' -%}
-        {%- assign error_message = 'Kein Ort eingestellt. Öffne die Einstellungen und wähle einen aus.' -%}
-        {%- assign error_headline = 'Kein Ort eingestellt' -%}
-      {%- else -%}
-        {%- if error_key == 'error_current' -%}
-          {%- assign error_message = 'Wetterdaten konnten nicht abgerufen werden. Bitte versuche es später erneut.' -%}
-        {%- else -%}
-          {%- assign error_message = 'Wettervorhersage konnte nicht geladen werden. Bitte versuche es später erneut.' -%}
-        {%- endif -%}
-        {%- assign error_headline = 'Wetterdaten konnten nicht gelesen werden' -%}
-      {%- endif -%}
-    {%- else -%}
-      {%- if error_key == 'error_location' -%}
-        {%- assign error_message = 'No location set. Open this plugin’s settings and choose one.' -%}
-        {%- assign error_headline = 'No location set' -%}
-      {%- else -%}
-        {%- if error_key == 'error_current' -%}
-          {%- assign error_message = 'Unable to retrieve weather data. Please try again later.' -%}
-        {%- else -%}
-          {%- assign error_message = 'Unable to load forecast data. Please try again later.' -%}
-        {%- endif -%}
-        {%- assign error_headline = 'Could not read weather data' -%}
-      {%- endif -%}
-    {%- endif -%}
-  {%- endif -%}
-{%- endif -%}
-
-
-{%- comment %} ============ SHARED TIME ============ {%- endcomment %}
 {%- assign local_hour = 12 -%}
 {%- assign today_md = '01-01' -%}
-{%- assign today_year = '2026' -%}
 
-{%- comment %}
-Local means the forecast location's clock. Open-Meteo states that offset
-outright (utc_offset_seconds, from timezone=auto); the device's own offset
-is only the fallback, for a payload that somehow lacks it.
-{%- endcomment %}
-{%- assign epoch_utc = trmnl.system.timestamp_utc | default: 0 | plus: 0 -%}
-{%- assign day_offset = trmnl.user.utc_offset | default: 0 | plus: 0 -%}
-{%- if wx_offset != nil -%}
-  {%- assign day_offset = wx_offset | plus: 0 -%}
-{%- endif -%}
-{%- assign local_secs = epoch_utc | plus: day_offset -%}
-
-{%- if now_time -%}
-  {%- assign local_hour = now_time | slice: 11, 2 | plus: 0 -%}
-  {%- assign today_md = now_time | slice: 5, 5 -%}
-  {%- assign today_year = now_time | slice: 0, 4 -%}
+{%- if current.time -%}
+  {%- assign local_hour = current.time | slice: 11, 2 | plus: 0 -%}
+  {%- assign today_md = current.time | slice: 5, 5 -%}
 {%- else -%}
+  {%- assign epoch_utc = trmnl.system.timestamp_utc | default: 0 | plus: 0 -%}
+  {%- assign utc_offset = trmnl.user.utc_offset | default: 0 | plus: 0 -%}
+  {%- assign local_secs = epoch_utc | plus: utc_offset -%}
   {%- assign local_hour = local_secs | divided_by: 3600 | modulo: 24 -%}
   {%- assign today_md = local_secs | date: '%m-%d' -%}
-  {%- assign today_year = local_secs | date: '%Y' -%}
 {%- endif -%}
 
 {%- comment %}
-Day number on the LOCAL calendar. It drives the weekday (Thanksgiving) and
-which line of a scenario rotates in. Counting UTC days instead switched
-Thanksgiving on at 19:00 on Wednesday in New York and off at 19:00 on the
-day itself, and changed the tip mid-morning in Sydney.
+Note to self:
+Calculate local_days for hint rotation (uses UTC timestamp for consistency)
 {%- endcomment %}
-{%- assign local_days = local_secs | divided_by: 86400 -%}
+{%- assign epoch_utc = trmnl.system.timestamp_utc | default: 0 | plus: 0 -%}
+{%- assign local_days = epoch_utc | divided_by: 86400 -%}
 
+{%- assign dev_width = trmnl.device.width | plus: 0 -%}
 
+{%- assign is_og = false -%}
+
+{%- if dev_width <= 800 -%}
+  {%- assign is_og = true -%}
+{%- endif -%}
 
 {%- comment %}
-============ WEATHER CODE TABLES ============
-Comma wrapped so 5 cannot match inside 51, and evaluated with a
-single contains test instead of a chained and/or condition.
+Note to self:
+Set up defaults so Liquid never chokes on nil.
 {%- endcomment %}
-{%- assign RAIN_CODES = ',51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99,' -%}
-{%- assign SNOW_CODES = ',71,73,75,77,85,86,' -%}
-
-
-{%- comment %} ============ DEFAULTS ============ {%- endcomment %}
 {%- assign temp_c = 0 -%}
 {%- assign wmo = 0 -%}
 {%- assign is_now_precip = 0 -%}
-{%- assign is_now_snow = 0 -%}
 {%- assign band = 'mild' -%}
-{%- assign band_rank = 5 -%}
 {%- assign weather_slug = '' -%}
 
-{%- assign has_future_window = false -%}
 {%- assign max_temp_future = 0 -%}
+{%- assign min_temp_future = 0 -%}
+{%- assign max_rain_future = 0 -%}
+{%- assign has_future_window = false -%}
 {%- assign max_temp_idx = 0 -%}
-{%- assign peak_rain = 0 -%}
-{%- assign first_rain_idx = -1 -%}
-{%- assign first_snow_idx = -1 -%}
-{%- assign future_has_snow = false -%}
-{%- assign rain_qualifies = false -%}
+{%- assign min_temp_idx = 0 -%}
 
-{%- assign scenario = 'perfect' -%}
-{%- assign temp_scenario = '' -%}
-{%- assign precip_scenario = '' -%}
-{%- assign when_temp = '' -%}
-{%- assign when_temp2 = '' -%}
-{%- assign when_precip = '' -%}
-{%- assign when_temp_bucket = -1 -%}
-{%- assign is_arc = false -%}
-{%- assign garment_n = '' -%}
-{%- assign garment_a = '' -%}
-
+{%- assign today_tip = '' -%}
+{%- assign scenario = '' -%}
+{%- assign precip_state = 'none' -%}
+{%- assign temp_state = 'flat' -%}
+{%- assign dest_temp = 0 -%}
+{%- assign dest_zone = 'mid' -%}
 
 {%- if is_error == false -%}
 
   {%- comment %}
-  Air temperature is the fallback for a missing feels-like reading. A bare
-  default of 0 would band a null as freezing and draw a puffer in July.
+  Note to self:
+  Read current temperature and WMO code,
+  then decide if it is precipitating right now.
+  Consolidated into single conditional.
   {%- endcomment %}
-  {%- assign temp_c = cw.apparent_temperature | default: cw.temperature_2m | default: 0 | plus: 0 -%}
+  {%- assign temp_c = cw.apparent_temperature | default: 0 | plus: 0 -%}
   {%- assign wmo = cw.weather_code | default: 0 | plus: 0 -%}
 
-  {%- assign wmo_probe = ',' | append: wmo | append: ',' -%}
-  {%- if RAIN_CODES contains wmo_probe -%}
+  {%- if wmo >= 51 and wmo <= 67 or wmo >= 71 and wmo <= 77 or wmo >= 80 and wmo <= 82 or wmo >= 95 -%}
     {%- assign is_now_precip = 1 -%}
-  {%- elsif SNOW_CODES contains wmo_probe -%}
-    {%- assign is_now_precip = 1 -%}
-    {%- assign is_now_snow = 1 -%}
   {%- endif -%}
 
   {%- comment %}
-  ============ BAND LADDER ============
-  Walk BAND_EDGES and take the first edge the temperature fits under.
-  Falling off the end is the eighth band. The same three lines do the
-  forecast high and low further down, off the same string, which is the
-  point -- see the note on BAND_EDGES above for what drifting copies cost.
-
-  Ranks 1-8 are the outfits listed with BAND_EDGES above.
+  Note to self:
+  Map current temperature to a band.
+  I use this band name for the outfit sprite.
   {%- endcomment %}
-  {%- assign band_edge_list = BAND_EDGES | split: ',' -%}
-  {%- assign band_name_list = BAND_NAMES | split: ',' -%}
-
-  {%- assign temp_banded = temp_c | plus: temp_shift -%}
-  {%- assign band_rank = 8 -%}
-  {%- for edge in band_edge_list -%}
-    {%- assign edge_c = edge | plus: 0 -%}
-    {%- if temp_banded <= edge_c -%}
-      {%- assign band_rank = forloop.index -%}
-      {%- break -%}
-    {%- endif -%}
-  {%- endfor -%}
-  {%- assign band_idx = band_rank | minus: 1 -%}
-  {%- assign band = band_name_list[band_idx] -%}
-
-  {%- comment %} Suffix from the code, not the band. {%- endcomment %}
-  {%- assign precip_suffix = 'dry' -%}
-  {%- if is_now_snow == 1 -%}
-    {%- assign precip_suffix = 'snow' -%}
-  {%- elsif is_now_precip == 1 -%}
-    {%- assign precip_suffix = 'rain' -%}
+  {%- if temp_c <= 0 -%}
+    {%- assign band = 'freezing' -%}
+  {%- elsif temp_c <= 7 -%}
+    {%- assign band = 'cold' -%}
+  {%- elsif temp_c <= 14 -%}
+    {%- assign band = 'cool' -%}
+  {%- elsif temp_c <= 20 -%}
+    {%- assign band = 'mild' -%}
+  {%- elsif temp_c <= 27 -%}
+    {%- assign band = 'warm' -%}
+  {%- elsif temp_c <= 32 -%}
+    {%- assign band = 'hot' -%}
+  {%- else -%}
+    {%- assign band = 'very_hot' -%}
   {%- endif -%}
+
+  {%- comment %}
+  Note to self:
+  Turn band plus current precipitation into a base outfit slug.
+  Using string concatenation instead of nested if/elsif.
+  {%- endcomment %}
+  {%- assign precip_suffix = 'dry' -%}
+  {%- if is_now_precip == 1 -%}
+    {%- if band == 'freezing' -%}
+      {%- assign precip_suffix = 'snow' -%}
+    {%- else -%}
+      {%- assign precip_suffix = 'rain' -%}
+    {%- endif -%}
+  {%- endif -%}
+
   {%- assign weather_slug = band | append: '_' | append: precip_suffix -%}
 
   {%- comment %}
-  ============ ANCHOR THE HOURLY INDEX ============
-  Match hourly.time against current.time rather than assuming
-  index == hour of day. Falls back to local_hour if no match,
-  which reproduces the old v2 behaviour.
+  Note to self:
+  Fixed forecast horizon. Detection is now sequence aware
+  (the first significant change wins), so I no longer need
+  the old time of day boxes to suppress the evening cool off bias.
+  - Look until the end of the active day (day_end_hour)
+  - Always keep at least a 3 hour window in the evening
+  - Never look past 23:00
   {%- endcomment %}
-  {%- assign now_index = -1 -%}
-  {%- if now_time and h.time -%}
-    {%- assign now_stamp = now_time | slice: 0, 13 -%}
-    {%- for t in h.time -%}
-      {%- if t contains now_stamp -%}
-        {%- assign now_index = forloop.index0 -%}
-        {%- break -%}
-      {%- endif -%}
-    {%- endfor -%}
-  {%- endif -%}
-  {%- if now_index < 0 -%}
-    {%- assign now_index = local_hour -%}
-  {%- endif -%}
 
-  {%- comment %} ============ FORECAST WINDOW ============ {%- endcomment %}
-  {%- assign cutoff_hour = DAY_END_HOUR -%}
+  {%- assign day_end_hour = 21 -%}
+  {%- assign cutoff_hour = day_end_hour -%}
   {%- assign min_cutoff = local_hour | plus: 3 -%}
   {%- if min_cutoff > cutoff_hour -%}
     {%- assign cutoff_hour = min_cutoff -%}
@@ -412,893 +240,757 @@ single contains test instead of a chained and/or condition.
     {%- assign cutoff_hour = 23 -%}
   {%- endif -%}
 
-  {%- assign temps = h.apparent_temperature -%}
-  {%- assign temps_air = h.temperature_2m -%}
-  {%- assign probs = h.precipitation_probability -%}
-  {%- assign codes = h.weather_code -%}
-
-  {%- if temps != nil and probs != nil and cutoff_hour > local_hour -%}
+  {%- if cutoff_hour > local_hour -%}
+    {%- assign temps = h.apparent_temperature -%}
+    {%- assign probs = h.precipitation_probability -%}
     {%- assign h_count = temps | size | default: 0 -%}
-    {%- assign last_index = h_count | minus: 1 -%}
-    {%- assign span = cutoff_hour | minus: local_hour -%}
-    {%- assign start_index = now_index | plus: 1 -%}
-    {%- assign end_index = now_index | plus: span -%}
-    {%- if end_index > last_index -%}
-      {%- assign end_index = last_index -%}
-    {%- endif -%}
 
-    {%- if start_index <= end_index -%}
-      {%- assign has_future_window = true -%}
+    {%- if temps != nil and probs != nil and h_count > 0 -%}
+      {%- assign start_index = local_hour | plus: 1 -%}
+      {%- assign end_index = cutoff_hour -%}
+      {%- assign last_index = h_count | minus: 1 -%}
 
-      {%- comment %}
-      ============ TWO HOUR PERSISTENCE ============
-      A band change only counts if it holds for two consecutive hours, the
-      same rule the rain test below has always used. So each hour is read
-      as a pair with the hour after it:
-
-        held_hi = the warmth the pair sustains  (the lower of the two)
-        held_lo = the cold the pair sustains    (the higher of the two)
-
-      Before this, one reading was enough. A 1.5 degree dip at sunrise
-      crossed an edge and outranked the whole day: at 05:30 a reader in a
-      light jacket was told to fetch the winter coat for a single hour,
-      and never heard that the jacket comes off this afternoon.
-
-      The last hour of the window pairs with the hour after it when the
-      payload has one, so a drop that starts at 21:00 still counts.
-
-      Each pair is ranked once here, off the same BAND_EDGES as the
-      current reading, and kept as comma lists indexed from start_index.
-      {%- endcomment %}
-      {%- assign held_lo_csv = '' -%}
-      {%- assign rank_hi_csv = '' -%}
-      {%- assign rank_lo_csv = '' -%}
-      {%- comment %}
-      The day's sustained peak is tracked on the way through. If nothing
-      beats the current reading the peak is "now", which makes everything
-      after it the cooling side.
-      {%- endcomment %}
-      {%- assign max_temp_future = temp_c -%}
-      {%- assign max_temp_idx = now_index -%}
-      {%- assign up_rank = band_rank -%}
-      {%- for i in (start_index..end_index) -%}
-        {%- assign tv = temps[i] | default: temps_air[i] | default: temp_c | plus: 0 -%}
-        {%- assign held_hi = tv -%}
-        {%- assign held_lo = tv -%}
-        {%- assign j = i | plus: 1 -%}
-        {%- if j <= last_index -%}
-          {%- assign tn = temps[j] | default: temps_air[j] | default: tv | plus: 0 -%}
-          {%- if tn < held_hi -%}{%- assign held_hi = tn -%}{%- endif -%}
-          {%- if tn > held_lo -%}{%- assign held_lo = tn -%}{%- endif -%}
+      {%- if start_index <= end_index and start_index <= last_index -%}
+        {%- if end_index > last_index -%}
+          {%- assign end_index = last_index -%}
         {%- endif -%}
 
-        {%- comment %}
-        Both ranked in one walk: the edges ascend, so a value's rank is one
-        more than the number of edges it is above - the same answer as the
-        first-edge-it-fits-under walk used for the current reading.
-        {%- endcomment %}
-        {%- assign hi_banded = held_hi | plus: temp_shift -%}
-        {%- assign lo_banded = held_lo | plus: temp_shift -%}
-        {%- assign r_hi = 1 -%}
-        {%- assign r_lo = 1 -%}
-        {%- for edge in band_edge_list -%}
-          {%- assign edge_c = edge | plus: 0 -%}
-          {%- if hi_banded > edge_c -%}{%- assign r_hi = forloop.index | plus: 1 -%}{%- endif -%}
-          {%- if lo_banded > edge_c -%}{%- assign r_lo = forloop.index | plus: 1 -%}{%- endif -%}
+        {%- assign has_future_window = true -%}
+        {%- assign max_temp_future = temp_c -%}
+        {%- assign min_temp_future = temp_c -%}
+        {%- assign max_temp_idx = start_index -%}
+        {%- assign min_temp_idx = start_index -%}
+        {%- assign max_rain_future = 0 -%}
+
+        {%- for t in temps -%}
+          {%- assign i = forloop.index0 -%}
+          {%- if i >= start_index and i <= end_index -%}
+            {%- assign tv = t | plus: 0 -%}
+            {%- if tv > max_temp_future -%}
+              {%- assign max_temp_future = tv -%}
+              {%- assign max_temp_idx = i -%}
+            {%- endif -%}
+            {%- if tv < min_temp_future -%}
+              {%- assign min_temp_future = tv -%}
+              {%- assign min_temp_idx = i -%}
+            {%- endif -%}
+          {%- endif -%}
         {%- endfor -%}
 
-        {%- if held_hi > max_temp_future -%}
-          {%- assign max_temp_future = held_hi -%}
-          {%- assign max_temp_idx = i -%}
-          {%- assign up_rank = r_hi -%}
-        {%- endif -%}
-
-        {%- comment %}
-        Separator BEFORE every item but the first. A trailing comma splits
-        into an extra empty item in some Liquid engines and not others.
-        {%- endcomment %}
-        {%- unless forloop.first -%}
-          {%- assign held_lo_csv = held_lo_csv | append: ',' -%}
-          {%- assign rank_hi_csv = rank_hi_csv | append: ',' -%}
-          {%- assign rank_lo_csv = rank_lo_csv | append: ',' -%}
-        {%- endunless -%}
-        {%- assign held_lo_csv = held_lo_csv | append: held_lo -%}
-        {%- assign rank_hi_csv = rank_hi_csv | append: r_hi -%}
-        {%- assign rank_lo_csv = rank_lo_csv | append: r_lo -%}
-      {%- endfor -%}
-      {%- assign held_lo_list = held_lo_csv | split: ',' -%}
-      {%- assign rank_hi_list = rank_hi_csv | split: ',' -%}
-      {%- assign rank_lo_list = rank_lo_csv | split: ',' -%}
-
-      {%- comment %}
-      ============ THE LONG-PANTS RULE ============
-      Every other layer comes off, but legs are decided once, at the door.
-      Someone told "long pants" on a morning that turns into shorts weather
-      is stuck in them all afternoon. So when it is long-pants weather now
-      (rank 5) and the day warms into shorts weather (rank 6 or above, held
-      two hours like every other change), compare the two stretches:
-
-        cool part   hours from now until shorts weather starts
-        warm part   hours of shorts weather in the window
-
-      If the cool part is no longer than the warm part, draw shorts now:
-      a bit cool for a while beats sweating all afternoon. A shorts day
-      that only arrives late keeps the long pants. The worst case is
-      shorts at the bottom of rank 5 (18 C feels-like) for a few hours.
-      {%- endcomment %}
-      {%- assign shorts_idx = -1 -%}
-      {%- assign shorts_hours = 0 -%}
-      {%- for r in rank_hi_list -%}
-        {%- assign rv = r | plus: 0 -%}
-        {%- if rv >= 6 -%}
-          {%- assign shorts_hours = shorts_hours | plus: 1 -%}
-          {%- if shorts_idx < 0 -%}{%- assign shorts_idx = start_index | plus: forloop.index0 -%}{%- endif -%}
-        {%- endif -%}
-      {%- endfor -%}
-      {%- assign shorts_early = false -%}
-      {%- if band_rank == 5 and shorts_idx >= 0 -%}
-        {%- assign cool_hours = shorts_idx | minus: now_index -%}
-        {%- if cool_hours <= shorts_hours -%}
-          {%- assign shorts_early = true -%}
-          {%- assign band_rank = 6 -%}
-          {%- assign band = band_name_list[5] -%}
-          {%- assign weather_slug = band | append: '_' | append: precip_suffix -%}
-        {%- endif -%}
-      {%- endif -%}
-
-      {%- comment %}
-      Two different cold spells, kept apart because they tell different
-      stories. One global minimum used to stand for both, so a cold hour
-      before the peak hid the evening drop after it.
-
-        dip    before the peak, measured down from now
-        after  after the peak, measured down from the peak
-      {%- endcomment %}
-      {%- assign dip_min = temp_c -%}
-      {%- assign dip_rank = band_rank -%}
-      {%- assign after_min = max_temp_future -%}
-      {%- assign after_rank = up_rank -%}
-      {%- assign after_idx = max_temp_idx -%}
-      {%- for v in held_lo_list -%}
-        {%- assign hr = start_index | plus: forloop.index0 -%}
-        {%- assign vv = v | plus: 0 -%}
-        {%- if hr < max_temp_idx -%}
-          {%- if vv < dip_min -%}
-            {%- assign dip_min = vv -%}
-            {%- assign dip_rank = rank_lo_list[forloop.index0] | plus: 0 -%}
-          {%- endif -%}
-        {%- elsif hr > max_temp_idx -%}
-          {%- if vv < after_min -%}
-            {%- assign after_min = vv -%}
-            {%- assign after_idx = hr -%}
-            {%- assign after_rank = rank_lo_list[forloop.index0] | plus: 0 -%}
-          {%- endif -%}
-        {%- endif -%}
-      {%- endfor -%}
-
-      {%- comment %}
-      Two tier rain. Qualifies when either two consecutive hours
-      reach RAIN_LOW or any single hour reaches RAIN_HIGH. This is
-      what kills the summer convection false positives that a flat
-      20 percent threshold produced.
-
-      The same pass looks for a dry break: two consecutive hours under
-      RAIN_LOW. When it is raining now, that break is the difference
-      between "this clears", "this never lets up" and "this stops and
-      comes back", and the rain after the break is judged on its own.
-      {%- endcomment %}
-      {%- assign run_len = 0 -%}
-      {%- assign best_run = 0 -%}
-      {%- assign dry_run = 0 -%}
-      {%- assign gap_found = false -%}
-      {%- assign back_run = 0 -%}
-      {%- assign back_best = 0 -%}
-      {%- assign back_peak = 0 -%}
-      {%- assign back_idx = -1 -%}
-      {%- for i in (start_index..end_index) -%}
-        {%- assign pv = probs[i] | default: 0 | plus: 0 -%}
-        {%- if pv > peak_rain -%}
-          {%- assign peak_rain = pv -%}
-        {%- endif -%}
-        {%- if pv >= RAIN_LOW -%}
-          {%- assign run_len = run_len | plus: 1 -%}
-          {%- if run_len > best_run -%}
-            {%- assign best_run = run_len -%}
-          {%- endif -%}
-          {%- if first_rain_idx < 0 -%}
-            {%- assign first_rain_idx = i -%}
-          {%- endif -%}
-        {%- else -%}
-          {%- assign run_len = 0 -%}
-        {%- endif -%}
-
-        {%- if gap_found -%}
-          {%- if pv > back_peak -%}
-            {%- assign back_peak = pv -%}
-          {%- endif -%}
-          {%- if pv >= RAIN_LOW -%}
-            {%- assign back_run = back_run | plus: 1 -%}
-            {%- if back_run > back_best -%}
-              {%- assign back_best = back_run -%}
+        {%- for p in probs -%}
+          {%- assign i = forloop.index0 -%}
+          {%- if i >= start_index and i <= end_index -%}
+            {%- assign pv = p | default: 0 | plus: 0 -%}
+            {%- if pv > max_rain_future -%}
+              {%- assign max_rain_future = pv -%}
             {%- endif -%}
-            {%- if back_idx < 0 -%}
-              {%- assign back_idx = i -%}
-            {%- endif -%}
-          {%- else -%}
-            {%- assign back_run = 0 -%}
-          {%- endif -%}
-        {%- elsif pv < RAIN_LOW -%}
-          {%- assign dry_run = dry_run | plus: 1 -%}
-          {%- if dry_run >= 2 -%}
-            {%- assign gap_found = true -%}
-          {%- endif -%}
-        {%- else -%}
-          {%- assign dry_run = 0 -%}
-        {%- endif -%}
-      {%- endfor -%}
-
-      {%- if best_run >= 2 or peak_rain >= RAIN_HIGH -%}
-        {%- assign rain_qualifies = true -%}
-      {%- endif -%}
-      {%- assign rain_returns = false -%}
-      {%- if back_best >= 2 or back_peak >= RAIN_HIGH -%}
-        {%- assign rain_returns = true -%}
-      {%- endif -%}
-
-      {%- comment %}
-      Snow anywhere in the window. Needs weather_code in the HOURLY list of
-      the polling URL; without it this never fires and a snowy afternoon
-      reads as rain and gets an umbrella.
-      {%- endcomment %}
-      {%- if codes != nil -%}
-        {%- for i in (start_index..end_index) -%}
-          {%- assign c_probe = ',' | append: codes[i] | append: ',' -%}
-          {%- if SNOW_CODES contains c_probe -%}
-            {%- assign future_has_snow = true -%}
-            {%- assign first_snow_idx = i -%}
-            {%- break -%}
           {%- endif -%}
         {%- endfor -%}
+
+      {%- else -%}
+        {%- assign has_future_window = false -%}
       {%- endif -%}
+    {%- else -%}
+      {%- assign has_future_window = false -%}
     {%- endif -%}
+    
+  {%- elsif cutoff_hour == local_hour and local_hour == 23 -%}
+    {%- comment %} Special case: At exactly 23:00, just say "perfect" {%- endcomment -%}
+    {%- assign has_future_window = false -%}
+    {%- assign scenario = 'perfect' -%}
+    
+  {%- else -%}
+    {%- assign has_future_window = false -%}
   {%- endif -%}
-
 
   {%- if has_future_window -%}
 
     {%- comment %}
-    ============ GARMENT FROM THE CURRENT BAND ============
-    The text names the garment ON SCREEN and says what happens to it.
-
-    band 1 bundled     -> the scarf (and hat, gloves) come off
-    band 2 coat        -> the coat comes off
-    band 3 jacket      -> the jacket comes off
-    band 4 sweater     -> the sweater comes off (lines say hoodie)
-    band 5-8           -> t-shirt or tank top, nothing left to remove
-
-    Cooling names the garment of the DESTINATION band, because that
-    is the thing to put in the bag.
-
-    Bands 5 and 6 share a top layer: moving between them is a matter of
-    legs, which THE LONG-PANTS RULE settles at the door, so it produces
-    no hint. w_sweatshirt and c_sweatshirt are no longer used.
-
-    Garment wording comes from the language file so translators can
-    get the article and case right for their language.
+    Note to self:
+    Sequence aware temperature detection.
+    A direction only counts as significant if the delta is >= 3
+    AND the destination temperature crosses into a different band
+    (a 3 degree wiggle inside the same band does not deserve a hint).
+    If BOTH directions are significant, the one that happens FIRST wins.
+    Warm up first plus cool down later is the classic arc day and
+    gets its own scenario. Cool down first plus warm up later keeps
+    it simple: the first change (colder) is the primary hint.
+    dest_temp is the temperature the primary hint is heading towards.
     {%- endcomment %}
-    {%- assign GARMENTS_N = texts.garments.n -%}
-    {%- assign GARMENTS_A = texts.garments.a -%}
-    {%- assign WKEYS = 'w_scarf,w_coat,w_jacket,w_hoodie' | split: ',' -%}
-    {%- assign CKEYS = 'c_scarf,c_coat,c_jacket,c_hoodie' | split: ',' -%}
-
-    {%- comment %} what is on screen right now {%- endcomment %}
-    {%- assign garment_n = '' -%}
-    {%- assign garment_a = '' -%}
-    {%- if band_rank <= 4 and texts_ok -%}
-      {%- assign gi = band_rank | minus: 1 -%}
-      {%- assign garment_n = GARMENTS_N[gi] -%}
-      {%- assign garment_a = GARMENTS_A[gi] -%}
-    {%- endif -%}
-
-    {%- comment %} ---- warming: name what comes off ---- {%- endcomment %}
     {%- assign delta_up = max_temp_future | minus: temp_c -%}
-    {%- assign warm_key = '' -%}
-    {%- assign warm_removable = false -%}
-    {%- if delta_up >= MIN_DELTA and up_rank > band_rank -%}
-      {%- assign same_class = false -%}
-      {%- if band_rank >= 5 and band_rank <= 6 and up_rank >= 5 and up_rank <= 6 -%}
-        {%- assign same_class = true -%}
+    {%- assign delta_down = temp_c | minus: min_temp_future -%}
+
+    {%- assign warm_significant = false -%}
+    {%- if delta_up >= 3 -%}
+      {%- assign up_band = 'mild' -%}
+      {%- if max_temp_future <= 0 -%}
+        {%- assign up_band = 'freezing' -%}
+      {%- elsif max_temp_future <= 7 -%}
+        {%- assign up_band = 'cold' -%}
+      {%- elsif max_temp_future <= 14 -%}
+        {%- assign up_band = 'cool' -%}
+      {%- elsif max_temp_future <= 20 -%}
+        {%- assign up_band = 'mild' -%}
+      {%- elsif max_temp_future <= 27 -%}
+        {%- assign up_band = 'warm' -%}
+      {%- elsif max_temp_future <= 32 -%}
+        {%- assign up_band = 'hot' -%}
+      {%- else -%}
+        {%- assign up_band = 'very_hot' -%}
       {%- endif -%}
-      {%- unless same_class -%}
-        {%- if band_rank <= 4 -%}
-          {%- assign wi = band_rank | minus: 1 -%}
-          {%- assign warm_key = WKEYS[wi] -%}
-          {%- assign warm_removable = true -%}
-        {%- elsif up_rank >= 7 -%}
-          {%- comment %} t-shirt or tank already, nothing to shed {%- endcomment %}
-          {%- assign warm_key = 'w_water' -%}
-        {%- endif -%}
-      {%- endunless -%}
+      {%- if up_band != band -%}
+        {%- assign warm_significant = true -%}
+      {%- endif -%}
     {%- endif -%}
 
-    {%- comment %} ---- cooling, either side of the peak: name what to bring ---- {%- endcomment %}
-    {%- assign dip_key = '' -%}
-    {%- assign delta_dip = temp_c | minus: dip_min -%}
-    {%- if delta_dip >= MIN_DELTA and dip_rank < band_rank -%}
-      {%- assign same_class = false -%}
-      {%- if dip_rank >= 5 and dip_rank <= 6 and band_rank >= 5 and band_rank <= 6 -%}
-        {%- assign same_class = true -%}
+    {%- assign cold_significant = false -%}
+    {%- if delta_down >= 3 -%}
+      {%- assign down_band = 'mild' -%}
+      {%- if min_temp_future <= 0 -%}
+        {%- assign down_band = 'freezing' -%}
+      {%- elsif min_temp_future <= 7 -%}
+        {%- assign down_band = 'cold' -%}
+      {%- elsif min_temp_future <= 14 -%}
+        {%- assign down_band = 'cool' -%}
+      {%- elsif min_temp_future <= 20 -%}
+        {%- assign down_band = 'mild' -%}
+      {%- elsif min_temp_future <= 27 -%}
+        {%- assign down_band = 'warm' -%}
+      {%- elsif min_temp_future <= 32 -%}
+        {%- assign down_band = 'hot' -%}
+      {%- else -%}
+        {%- assign down_band = 'very_hot' -%}
       {%- endif -%}
-      {%- unless same_class -%}
-        {%- if dip_rank <= 4 -%}
-          {%- assign ci = dip_rank | minus: 1 -%}
-          {%- assign dip_key = CKEYS[ci] -%}
-        {%- else -%}
-          {%- assign dip_key = 'c_relief' -%}
-        {%- endif -%}
-      {%- endunless -%}
+      {%- if down_band != band -%}
+        {%- assign cold_significant = true -%}
+      {%- endif -%}
     {%- endif -%}
 
-    {%- assign after_key = '' -%}
-    {%- assign delta_after = max_temp_future | minus: after_min -%}
-    {%- if delta_after >= MIN_DELTA and after_rank < up_rank -%}
-      {%- assign same_class = false -%}
-      {%- if after_rank >= 5 and after_rank <= 6 and up_rank >= 5 and up_rank <= 6 -%}
-        {%- assign same_class = true -%}
+    {%- assign temp_state = 'flat' -%}
+    {%- assign dest_temp = temp_c -%}
+    {%- if warm_significant and cold_significant -%}
+      {%- if max_temp_idx <= min_temp_idx -%}
+        {%- assign temp_state = 'arc' -%}
+        {%- assign dest_temp = max_temp_future -%}
+      {%- else -%}
+        {%- assign temp_state = 'colder' -%}
+        {%- assign dest_temp = min_temp_future -%}
       {%- endif -%}
-      {%- unless same_class -%}
-        {%- if after_rank <= 4 -%}
-          {%- assign ci = after_rank | minus: 1 -%}
-          {%- assign after_key = CKEYS[ci] -%}
-        {%- else -%}
-          {%- assign after_key = 'c_relief' -%}
-        {%- endif -%}
-      {%- endunless -%}
+    {%- elsif warm_significant -%}
+      {%- assign temp_state = 'warmer' -%}
+      {%- assign dest_temp = max_temp_future -%}
+    {%- elsif cold_significant -%}
+      {%- assign temp_state = 'colder' -%}
+      {%- assign dest_temp = min_temp_future -%}
     {%- endif -%}
 
     {%- comment %}
-    ============ WHEN, ON THE CLOCK ============
-    The time a line names is the hour the band is CROSSED, read off the
-    held series - not the hour of the peak or the trough. The extreme is
-    usually the last hour of the window in the evening, so naming it said
-    "tonight" about a jacket that was needed from 15:00.
-
-      comes off   first held_hi above the current class
-      bring       first held_lo inside the destination band
-      back on     first held_lo after the peak back at the current band
-                  (or the dip's band, when the day ends warmer)
+    Note to self:
+    Destination zone drives which text flavor fits:
+    - cold: dest <= 7 (still coat weather no matter what)
+    - hot: dest > 27 (no layers left to add or remove)
+    - mid: everything in between (classic layer advice applies)
     {%- endcomment %}
-    {%- assign off_rank = band_rank | plus: 1 -%}
-    {%- if band_rank == 5 -%}
-      {%- assign off_rank = 7 -%}
-    {%- endif -%}
-    {%- assign back_rank = band_rank -%}
-    {%- if after_rank > band_rank -%}
-      {%- assign back_rank = after_rank -%}
-    {%- endif -%}
-    {%- assign warm_idx = -1 -%}
-    {%- assign dip_idx = -1 -%}
-    {%- assign bring_idx = -1 -%}
-    {%- assign back_on_idx = -1 -%}
-    {%- for r in rank_lo_list -%}
-      {%- assign hr = start_index | plus: forloop.index0 -%}
-      {%- assign rv = r | plus: 0 -%}
-      {%- assign hv = rank_hi_list[forloop.index0] | plus: 0 -%}
-      {%- if hr > max_temp_idx -%}
-        {%- if bring_idx < 0 and rv <= after_rank -%}{%- assign bring_idx = hr -%}{%- endif -%}
-        {%- if back_on_idx < 0 and rv <= back_rank -%}{%- assign back_on_idx = hr -%}{%- endif -%}
-      {%- else -%}
-        {%- if warm_idx < 0 and hv >= off_rank -%}{%- assign warm_idx = hr -%}{%- endif -%}
-        {%- if dip_idx < 0 and hr < max_temp_idx and rv <= dip_rank -%}{%- assign dip_idx = hr -%}{%- endif -%}
-      {%- endif -%}
-    {%- endfor -%}
-    {%- if warm_idx < 0 -%}{%- assign warm_idx = max_temp_idx -%}{%- endif -%}
-    {%- if dip_idx < 0 -%}{%- assign dip_idx = start_index -%}{%- endif -%}
-    {%- if bring_idx < 0 -%}{%- assign bring_idx = after_idx -%}{%- endif -%}
-    {%- if back_on_idx < 0 -%}{%- assign back_on_idx = after_idx -%}{%- endif -%}
-
-    {%- comment %}
-    Which story wins:
-
-      1. a dip before the peak. It is the first thing the reader walks
-         into, and getting cold is the one mistake with a real cost.
-      2. an arc: a layer comes off and the evening wants one back. Needs
-         something you can actually take off, so w_water plus a cooling
-         key is not an arc - there is nothing to shed, so the evening
-         simply wins.
-      3. cooling after the peak.
-      4. warming.
-      5. shorts drawn early by THE LONG-PANTS RULE, if the language has
-         lines for it; otherwise the day reads as steady.
-    {%- endcomment %}
-    {%- assign primary_idx = 0 -%}
-    {%- assign secondary_idx = 0 -%}
-
-    {%- if dip_key != '' -%}
-      {%- assign temp_scenario = dip_key -%}
-      {%- assign primary_idx = dip_idx -%}
-    {%- elsif warm_removable and after_key != '' -%}
-      {%- if after_rank < band_rank -%}
-        {%- assign temp_scenario = 'arc_colder' -%}
-      {%- elsif after_rank > band_rank -%}
-        {%- assign temp_scenario = 'arc_warmer' -%}
-      {%- else -%}
-        {%- assign temp_scenario = 'arc_level' -%}
-      {%- endif -%}
-      {%- assign primary_idx = warm_idx -%}
-      {%- assign secondary_idx = back_on_idx -%}
-    {%- elsif after_key != '' -%}
-      {%- assign temp_scenario = after_key -%}
-      {%- assign primary_idx = bring_idx -%}
-    {%- elsif warm_key != '' -%}
-      {%- assign temp_scenario = warm_key -%}
-      {%- assign primary_idx = warm_idx -%}
-    {%- elsif shorts_early and texts_ok -%}
-      {%- assign se_key = 'temp_' | append: sarcasm_level -%}
-      {%- assign se_lib = texts[se_key] -%}
-      {%- if se_lib['shorts_early'] -%}
-        {%- assign temp_scenario = 'shorts_early' -%}
-        {%- assign primary_idx = shorts_idx -%}
-      {%- endif -%}
-    {%- endif -%}
-
-    {%- assign is_arc = false -%}
-    {%- if temp_scenario contains 'arc' -%}
-      {%- assign is_arc = true -%}
+    {%- assign dest_zone = 'mid' -%}
+    {%- if dest_temp <= 7 -%}
+      {%- assign dest_zone = 'cold' -%}
+    {%- elsif dest_temp > 27 -%}
+      {%- assign dest_zone = 'hot' -%}
     {%- endif -%}
 
     {%- comment %}
-    ============ PRECIP SCENARIO ============
-    While it is raining now:
-      nothing qualifies, or a dry break with nothing behind it -> drier
-      a dry break, then rain that qualifies on its own          -> wet_again
-      no dry break of two hours anywhere                        -> stays_wet
-    'stays_wet' used to fire on any later rain at all, so a wet morning
-    and a wet evening with eight dry hours between them read "no gaps".
+    Note to self:
+    Determine precip_state for hints:
+    - wetter: dry now, rain chance later
+    - drier: wet now, dries out later
+    - none: everything else, including stays_wet
     {%- endcomment %}
-    {%- assign precip_idx = 0 -%}
-    {%- if future_has_snow and is_now_snow == 0 -%}
-      {%- assign precip_scenario = 'snow_coming' -%}
-      {%- assign precip_idx = first_snow_idx -%}
-    {%- elsif is_now_precip == 0 and rain_qualifies -%}
-      {%- if peak_rain < 60 -%}
-        {%- assign precip_scenario = 'wetter_maybe' -%}
-      {%- elsif best_run >= 4 -%}
-        {%- assign precip_scenario = 'wetter_long' -%}
-      {%- else -%}
-        {%- assign precip_scenario = 'wetter' -%}
+    {%- assign precip_state = 'none' -%}
+    {%- assign rain_threshold = 20 -%}
+
+    {%- if is_now_precip == 0 -%}
+      {%- if max_rain_future >= rain_threshold -%}
+        {%- assign precip_state = 'wetter' -%}
       {%- endif -%}
-      {%- assign precip_idx = first_rain_idx -%}
-    {%- elsif is_now_precip == 1 -%}
-      {%- if rain_qualifies == false -%}
-        {%- assign precip_scenario = 'drier' -%}
-        {%- assign precip_idx = start_index -%}
-      {%- elsif gap_found and rain_returns -%}
-        {%- assign precip_scenario = 'wet_again' -%}
-        {%- assign precip_idx = back_idx -%}
-      {%- elsif gap_found -%}
-        {%- assign precip_scenario = 'drier' -%}
-        {%- assign precip_idx = start_index -%}
-      {%- else -%}
-        {%- assign precip_scenario = 'stays_wet' -%}
-        {%- assign precip_idx = end_index -%}
-      {%- endif -%}
-    {%- endif -%}
-
-    {%- comment %} Time wording also comes from the language file. {%- endcomment %}
-    {%- assign BUCKETS = texts.buckets -%}
-    {%- assign RELATIVE = texts.relative -%}
-    {%- comment %}
-    Which of the five BUCKETS an hour of the day falls in:
-    morning to 10, midday 11-13, afternoon 14-16, evening 17-19, night 20+.
-    {%- endcomment %}
-    {%- assign HOUR_BUCKET = '0,0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,4' | split: ',' -%}
-
-    {%- assign now_bucket = HOUR_BUCKET[local_hour] | plus: 0 -%}
-
-    {%- comment %} primary temp token {%- endcomment %}
-    {%- if temp_scenario != '' and texts_ok -%}
-      {%- assign gap = primary_idx | minus: now_index -%}
-      {%- assign th = local_hour | plus: gap -%}
-      {%- if th > 23 -%}{%- assign th = 23 -%}{%- endif -%}
-      {%- assign tb = HOUR_BUCKET[th] | plus: 0 -%}
-      {%- assign when_temp_bucket = tb -%}
-      {%- if tb == now_bucket and gap >= 1 and gap <= 3 and is_arc == false -%}
-        {%- assign gi = gap | minus: 1 -%}
-        {%- assign when_temp = RELATIVE[gi] -%}
-      {%- else -%}
-        {%- assign when_temp = BUCKETS[tb] -%}
-      {%- endif -%}
-    {%- endif -%}
-
-    {%- comment %} arc second token, always a bucket {%- endcomment %}
-    {%- if is_arc and texts_ok -%}
-      {%- assign gap2 = secondary_idx | minus: now_index -%}
-      {%- assign th2 = local_hour | plus: gap2 -%}
-      {%- if th2 > 23 -%}{%- assign th2 = 23 -%}{%- endif -%}
-      {%- assign tb2 = HOUR_BUCKET[th2] | plus: 0 -%}
-      {%- comment %}
-      If both hinges land in the same bucket there is no two part
-      story to tell. Nudge the second to 'tonight' when that is
-      actually later, otherwise emit nothing and let the picker
-      choose an arc line that carries no time token at all.
-      {%- endcomment %}
-      {%- if tb2 == when_temp_bucket -%}
-        {%- if when_temp_bucket < 4 -%}
-          {%- assign when_temp2 = BUCKETS[4] -%}
-        {%- else -%}
-          {%- assign when_temp2 = '' -%}
-        {%- endif -%}
-      {%- else -%}
-        {%- assign when_temp2 = BUCKETS[tb2] -%}
-      {%- endif -%}
-    {%- endif -%}
-
-    {%- comment %}
-    'stays_wet' does not contain the substring 'wetter', so the
-    contains test is safe.
-    {%- endcomment %}
-    {%- assign wants_whenp = false -%}
-    {%- if precip_scenario contains 'wetter' -%}
-      {%- assign wants_whenp = true -%}
-    {%- endif -%}
-    {%- if precip_scenario == 'snow_coming' or precip_scenario == 'wet_again' -%}
-      {%- assign wants_whenp = true -%}
-    {%- endif -%}
-    {%- if wants_whenp and texts_ok -%}
-      {%- assign pgap = precip_idx | minus: now_index -%}
-      {%- assign ph = local_hour | plus: pgap -%}
-      {%- if ph > 23 -%}{%- assign ph = 23 -%}{%- endif -%}
-      {%- assign pb = HOUR_BUCKET[ph] | plus: 0 -%}
-      {%- if pb == now_bucket and pgap >= 1 and pgap <= 3 -%}
-        {%- assign pgi = pgap | minus: 1 -%}
-        {%- assign when_precip = RELATIVE[pgi] -%}
-      {%- else -%}
-        {%- assign when_precip = BUCKETS[pb] -%}
-      {%- endif -%}
-    {%- endif -%}
-
-    {%- if temp_scenario != '' -%}
-      {%- assign scenario = temp_scenario -%}
     {%- else -%}
-      {%- assign scenario = 'perfect' -%}
+      {%- if max_rain_future < rain_threshold -%}
+        {%- assign precip_state = 'drier' -%}
+      {%- endif -%}
+    {%- endif -%}
+
+    {%- comment %}
+    Note to self:
+    Map precip_state, temp_state and dest_zone to scenario.
+    Pure temp scenarios:
+    - arc: warm up first, significant cool down after (layers off, then back on)
+    - warmer_cold: milder but still cold, keep the coat
+    - warmer: the classic shed a layer case (mid destination)
+    - warmer_hot: real heat, shade and hydration
+    - colder: the classic add real warmth case (cold destination)
+    - colder_mid: mild cooldown, one light layer
+    - colder_hot: relief from heat, no layer needed
+    Combos treat arc as its first leg (warmer) and fall back to the
+    plain precip scenario when the temp flavor contradicts the
+    destination zone.
+    {%- endcomment %}
+    {%- assign scenario = 'perfect' -%}
+
+    {%- if precip_state == 'none' -%}
+      {%- if temp_state == 'arc' -%}
+        {%- assign scenario = 'arc' -%}
+      {%- elsif temp_state == 'warmer' -%}
+        {%- if dest_zone == 'cold' -%}
+          {%- assign scenario = 'warmer_cold' -%}
+        {%- elsif dest_zone == 'hot' -%}
+          {%- assign scenario = 'warmer_hot' -%}
+        {%- else -%}
+          {%- assign scenario = 'warmer' -%}
+        {%- endif -%}
+      {%- elsif temp_state == 'colder' -%}
+        {%- if dest_zone == 'hot' -%}
+          {%- assign scenario = 'colder_hot' -%}
+        {%- elsif dest_zone == 'cold' -%}
+          {%- assign scenario = 'colder' -%}
+        {%- else -%}
+          {%- assign scenario = 'colder_mid' -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- assign scenario = precip_state -%}
+      {%- assign combo_temp = temp_state -%}
+      {%- if combo_temp == 'arc' -%}
+        {%- assign combo_temp = 'warmer' -%}
+      {%- endif -%}
+      {%- if combo_temp == 'warmer' -%}
+        {%- if dest_zone != 'cold' -%}
+          {%- assign scenario = scenario | append: '_warmer' -%}
+        {%- endif -%}
+      {%- elsif combo_temp == 'colder' -%}
+        {%- if dest_zone == 'cold' -%}
+          {%- assign scenario = scenario | append: '_colder' -%}
+        {%- endif -%}
+      {%- endif -%}
     {%- endif -%}
 
   {%- else -%}
+    {%- comment %}
+    Note to self:
+    No usable future window, but no hard error:
+    treat as perfect outfit all day.
+    {%- endcomment %}
     {%- assign scenario = 'perfect' -%}
-    {%- assign precip_scenario = '' -%}
   {%- endif -%}
 
 {%- endif -%}
 
-
-{%- comment %} ============ SEASONAL THEMES ============ {%- endcomment %}
-{%- assign active_theme = '' -%}
-{%- if today_md == '12-31' or today_md == '01-01' -%}{%- assign active_theme = 'ny' -%}{%- endif -%}
-{%- if today_md == '02-02' -%}{%- assign active_theme = 'ghd' -%}{%- endif -%}
-{%- if today_md == '03-14' -%}{%- assign active_theme = 'pi' -%}{%- endif -%}
 {%- comment %}
-Easter Sunday, by the anonymous Gregorian computus. Integer arithmetic
-only, which Liquid's divided_by gives us when both sides are whole.
+Note to self:
+Text libraries for each scenario and sarcasm level.
+I store variants in a single string and split into arrays.
+Delimiter "||" must not appear in any text.
 {%- endcomment %}
-{%- assign ey = today_year | plus: 0 -%}
-{%- assign ea = ey | modulo: 19 -%}
-{%- assign eb = ey | divided_by: 100 -%}
-{%- assign ec = ey | modulo: 100 -%}
-{%- assign ed = eb | divided_by: 4 -%}
-{%- assign ee = eb | modulo: 4 -%}
-{%- assign ef = eb | plus: 8 | divided_by: 25 -%}
-{%- assign eg = eb | minus: ef | plus: 1 | divided_by: 3 -%}
-{%- assign eh = ea | times: 19 | plus: eb | minus: ed | minus: eg | plus: 15 | modulo: 30 -%}
-{%- assign ei = ec | divided_by: 4 -%}
-{%- assign ek = ec | modulo: 4 -%}
-{%- assign el = ee | times: 2 | plus: 32 | plus: ei | plus: ei | minus: eh | minus: ek | modulo: 7 -%}
-{%- assign eh11 = eh | times: 11 -%}
-{%- assign em = el | times: 22 | plus: ea | plus: eh11 | divided_by: 451 -%}
-{%- assign em7 = em | times: 7 -%}
-{%- assign en_ = eh | plus: el | minus: em7 | plus: 114 -%}
-{%- assign easter_month = en_ | divided_by: 31 -%}
-{%- assign easter_day = en_ | modulo: 31 | plus: 1 -%}
-{%- assign easter_md = '0' | append: easter_month | append: '-' -%}
-{%- if easter_day < 10 -%}{%- assign easter_md = easter_md | append: '0' -%}{%- endif -%}
-{%- assign easter_md = easter_md | append: easter_day -%}
-{%- if today_md == easter_md -%}{%- assign active_theme = 'easter' -%}{%- endif -%}
-{%- if today_md == '05-04' -%}{%- assign active_theme = 'force' -%}{%- endif -%}
-{%- if today_md == '06-03' -%}{%- assign active_theme = 'bike' -%}{%- endif -%}
-{%- if today_md >= '07-01' and today_md <= '07-23' -%}{%- assign active_theme = 'tdf' -%}{%- endif -%}
-{%- if today_md >= '09-20' and today_md <= '10-05' -%}{%- assign active_theme = 'okt' -%}{%- endif -%}
-{%- if today_md == '10-31' -%}{%- assign active_theme = 'spooky' -%}{%- endif -%}
-{%- assign weekday_idx = local_days | plus: 4 | modulo: 7 -%}
-{%- if today_md >= '11-22' and today_md <= '11-28' and weekday_idx == 4 -%}{%- assign active_theme = 'thanks' -%}{%- endif -%}
-{%- if today_md == '12-05' -%}{%- assign active_theme = 'krampus' -%}{%- endif -%}
-{%- if today_md == '12-06' -%}{%- assign active_theme = 'nikolo' -%}{%- endif -%}
-{%- if today_md == '12-24' or today_md == '12-25' -%}{%- assign active_theme = 'xmas' -%}{%- endif -%}
+
+{%- comment %} Scenario: Perfect {% endcomment %}
+{%- assign hints_perfect_0_en = "Conditions remain stable. You are set for the rest of the day.||The forecast holds steady. No outfit changes needed later.||Conditions stay the same. You can trust this outfit.||Stable weather ahead. Keep your layers as they are.||No surprises incoming. This outfit keeps working.||The weather will hold. Your outfit works the rest of the day.||Forecast stays flat. You can keep wearing this outfit.||Nothing shifts later. No need to adjust a single layer.||Same conditions for the rest of the day. This outfit remains the right choice.||No changes on the horizon. Stay as you are." | split: "||" -%}
+{%- assign hints_perfect_10_en = "The weather is on cruise control. No need to overthink your outfit options.||Boring forecast ahead. Your clothing choice can stay drama-free.||Mother Nature is feeling lazy. Your current look works for the rest of the day.||Nothing changes later. Your outfit will be bored, but still effective.||Shockingly, this outfit actually works the rest of the day.||Forecast update: still nothing. Your outfit can keep pretending this is exciting.||Weather remains committed to doing the bare minimum. So can your wardrobe.||The sky phones it in like a Monday morning work call. Keep the outfit, save the effort.||The forecast has reached a creative standstill. Your outfit will remain correct.||Nothing new develops later. Feel free to stop second-guessing your layers.||Stability all day. Your outfit does not need a backup plan.||This day is on repeat like a broken playlist. Wear the same thing, save the effort.||Weather.exe has stopped responding. Keep wearing what you have.||The atmosphere phoned it in. So can you." | split: "||" -%}
+{%- assign hints_perfect_11_en = "Relentless monotony ahead. You are stuck in this outfit for the rest of the day.||The atmosphere has flatlined. Accept your sartorial destiny and stop touching your layers.||The sky refuses to be interesting. Keep wearing what you have, it will not get better.||The weather refuses to change. Keep what you are wearing, it stays the least bad option.||A void of weather events. Do nothing, wear the same outfit, survive the boredom.||Existence is repetitive, and so is this forecast. Stay put in your current layers.||Nothing moves later. Especially not your outfit, so keep it exactly as is.||Change has been formally denied. Your outfit is sentenced until evening, do not try to appeal.||Nothing will happen later. Not to the weather. Not to your clothes.||Stability becomes tyranny. Keep the same layers and pretend this is freedom.||The sky denies change. Keep your outfit unchanged, because change is not on the menu.||The forecast enters a loop. You and this outfit are trapped together until evening.||The forecast refuses to evolve. You and this outfit are paired until evening.||The forecast is Groundhog Day, but without the charm. Keep the outfit. Do not negotiate with your layers.||Nothing changes. You and this outfit are in a committed relationship until evening.||Weather has become a philosophical concept: unchanging, meaningless, inescapable." | split: "||" -%}
+
+{%- assign hints_perfect_0_de = "Die Lage bleibt stabil. Dein Outfit passt für den gesamten Tag.||Keine Wetteränderung in Sicht. Du kannst so angezogen bleiben.||Der Wetterbericht bleibt ruhig. An deiner Kleidung muss nichts mehr geändert werden.||Konstantes Wetter voraus. Deine Kleidung passt perfekt für den restlichen Tag.||Die Wetterlage bleibt unverändert. Dein aktuelles Outfit funktioniert den ganzen Tag.||Ruhige Aussichten für den weiteren Wetterverlauf. Kleidungstechnisch bist du gut aufgestellt.||Das Wetter hält Kurs. Keine weiteren Anpassungen an deiner Kleidung nötig.||Das Wetter bleibt bis zum Abend stabil. Du kannst bei diesem Outfit bleiben." | split: "||" -%}
+{%- assign hints_perfect_10_de = "Petrus macht heute Dienst nach Vorschrift. Das Outfit passt für den restlichen Tag.||Das Wetter läuft auf Autopilot. Du musst dir keine weiteren Gedanken über dein Outfit machen.||Das Wetter macht keine Experimente. Du kannst so angezogen bleiben.||Kein Wetterdrama in Sicht. Spar dir die Mühe, dich umzuziehen.||Heute passiert wettertechnisch exakt gar nichts. Das Outfit passt für den restlichen Tag.||Prognose: Stillstand. Dein Outfit kann bleiben wie es ist.||Mutter Natur ist heute faul. Dein aktueller Look passt für den Rest des Tages.||Überraschenderweise funktioniert dieses Outfit tatsÃ¤chlich für den Rest des Tages.||Das Wetter ist so motiviert wie Bernd das Brot. Dein Outfit passt für den Rest des Tages." | split: "||" -%}
+{%- assign hints_perfect_11_de = "Der Rest des Tages bleibt todlangweilig. Du steckst in diesen Klamotten fest.||Die Wettergötter haben aufgegeben. Akzeptiere dein modisches Schicksal.||Der Himmel weigert sich, interessant zu sein. Behalte an, was du trägst, es wird nicht besser werden.||Das Wetter weigert sich, sich zu ändern. Behalte an, was du trägst, es bleibt die am wenigsten schlechte Option.||Der Himmel hat resigniert. Behalte dein Outfit, VerÃ¤nderung ist heute verboten.||Stillstand auf allen Ebenen. Akzeptiere dein modisches Schicksal.||Nichts verändert sich. Schon gar nicht dein Outfit.||Mist. Mist. Mist. Das Wetter bleibt scheiße langweilig. Du und dein Outfit seid gefangen." | split: "||" -%}
+
+{%- comment %} Scenario: Warmer (mid destination, the classic shed-a-layer case) {% endcomment %}
+{%- assign hints_warmer_0_en = "Temperatures rise later. Wear layers you can easily remove.||It gets warmer later. Avoid heavy layers you cannot take off.||Heat builds over time. Plan to remove layers later.||It warms up later. Wear layers you can shed easily.||Rising temps ahead. Plan to go lighter as the day progresses.||Later on, it turns milder. Make sure layers are easy to remove.||It warms up later. Choose layers you can remove easily.||Warmer conditions develop later. Keep at least one adjustable layer.||Expect a warmer stretch later. Have a lighter option ready.||Temperatures climb later. Wear layers you can take off." | split: "||" -%}
+{%- assign hints_warmer_10_en = "It heats up later like a packed subway in August. Make sure something can come off easily.||Whatever you're wearing now will trap sweat later. Dress in removable layers.||Don't get attached to your current layers. You'll want them gone soon.||Sunshine arrives later. Plan an exit strategy from your top layer.||It heats up later. Make sure your clothing doesn't overstay its usefulness.||The sun clocks in later like it's getting paid overtime. Wear layers you can dump before overheating.||It warms up later. Build your outfit with an escape route built in.||The forecast says warmer. Your layers say denial. Keep an easy off-ramp.||Heat builds later. Make sure fabric can be shed without regret.||It gets warmer later. Don't let your clothing choices become permanent mistakes.||Feeling attached to those layers? Don't. They'll betray you by mid-afternoon.||The temperature climbs later. Whatever's on top needs an exit strategy.||False. Your jacket will not remain comfortable. Bears, beets, breathable layers.||The thermostat gets ambitious later. Don't trap yourself in fabric.||The warmth creeps in like plot spoilers. Dress defensively." | split: "||" -%}
+{%- assign hints_warmer_11_en = "The sun sharpens its knives later like Gordon Ramsay critiquing your life choices. Shed layers in time or slow-roast on schedule.||Delayed heat incoming. Wear removable layers or marinate in your own regret.||The air turns hostile later. Strip fabric strategically or melt politely in public.||Your current outfit will betray you later. Wear escape-ready layers.||Heat is scheduled later. Drop fabric soon or become your own cautionary tale.||The day turns into a furnace. Shed layers in time or cook slowly in your choices.||Warmth arrives later without asking. Wear layers you can ditch, unless suffering is your brand.||The sun ramps up later. Shed fabric before it starts winning the war.||Temperature climbs later. Your outfit will commit crimes against comfort unless you plan ahead.||Heat arrives later like an overdue plot twist. Wear layers you can peel off before regret sets in.||Temperatures rise later like gas prices after an election. Wear layers you can ditch, unless you enjoy suffering.||It gets hot later like mile 700 in the desert. Layer smart or suffer like a thru-hiker with poor planning.||Thermal escalation is inevitable. Your layers will become liabilities unless they're expendable." | split: "||" -%}
+
+{%- assign hints_warmer_0_de = "Es wird wärmer. Achte darauf, dass du später Schichten ablegen kannst.||Temperaturen steigen später. Ein flexibles Outfit ist empfehlenswert.||Die Sonne kommt später raus. Ein flexibles Outfit ist empfehlenswert.||Es heizt sich später auf. Plane ein, Schichten abzulegen.||Wärmeres Wetter im Anmarsch. Bloß nicht zu warm anziehen.||Im Tagesverlauf steigen die Temperaturen weiter. Leichte Kleidung zahlt sich aus.||Es wird spürbar milder. Plane ein, Schichten abzulegen.||Höhere Temperaturen später am Tag. Plane ein, Schichten abzulegen." | split: "||" -%}
+{%- assign hints_warmer_10_de = "Später wird geschwitzt. Der Zwiebellook ist heute Pflicht.||Nicht zu dick einpacken, sonst endest du als Schmorbraten.||Die Heizung wird später aufgedreht. Trag Schichten, die du problemlos ablegen kannst.||Später wird's warm. Stell sicher, dass Stoff abgelegt werden kann, ohne Drama.||Saunaalarm. Bau dir einen Notausgang aus deinen Klamotten.||Dein Körper wird später dankbar sein, wenn du nicht zu viel anhast.||Das Wetter dreht später hoch. Plane eine Flucht aus deinen oberen Schichten.||Später wird geschwitzt. Schichten sind keine Option, sondern Überlebensstrategie.||Später wird's warm. Schaff lieber schon mal Schichten weg, bevor du anfängst zu schwitzen wie im Ländle im Hochsommer." | split: "||" -%}
+{%- assign hints_warmer_11_de = "Die Sonne hasst dich später. Wirf Schichten ab oder geh ein.||Die Sonne wetzt schon die Messer. Trag ablegbare Lagen, sonst garst du vor dich hin.||Hitze ist später fest eingeplant. Wirf rechtzeitig Stoff ab, sonst wirst du zur Warnung für andere.||Die Wärme kommt später mit Ansage. Trag Schichten zum Abwerfen, außer du stehst auf Leiden.||Später heizt es auf. Wirf Lagen ab, bevor dein Outfit zum Beweisstück wird.||Später kommt die Hitze wie ein überfälliger Plot-Twist. Trag Schichten zum Abziehen, bevor du deine Entscheidungen bereust." | split: "||" -%}
+
+{%- comment %} Scenario: Warmer Cold (milder later, but the destination is still cold: keep the coat) {% endcomment %}
+{%- assign hints_warmer_cold_0_en = "It turns slightly milder later, but stays cold. Keep the warm layers on.||Temperatures rise a bit, yet it remains cold. No need to change anything.||A small warm up is coming, but winter layers stay necessary.||It gets less cold later. Your warm outfit still applies.||Milder air arrives later, but not mild enough to shed layers.||The cold eases slightly later. Keep dressing warm anyway.||A few degrees warmer later, still firmly cold. Stay bundled.||Later brings a mild improvement, but the coat stays on." | split: "||" -%}
+{%- assign hints_warmer_cold_10_en = "It warms up later, from freezer to fridge. Keep the coat on.||Technically warmer later. Practically still coat weather. Don't celebrate.||The temperature climbs a few degrees, like a raise that doesn't beat inflation. Stay bundled.||Good news: less cold later. Bad news: still cold. Keep everything on.||It gets milder later, in the way lukewarm coffee is milder. Coat stays.||A gentle thaw later. Your gloves remain employed.||Warmer later, says the forecast. Your goosebumps will disagree. Keep the layers.||The cold loosens its grip slightly. Do not mistake this for spring." | split: "||" -%}
+{%- assign hints_warmer_cold_11_en = "It warms from brutal to merely hostile. Keep every layer, hope is not insulation.||A few degrees of mercy later. Still cold enough to regret everything. Stay wrapped.||The freeze relaxes slightly, like a villain loosening the ropes. You are still cold. Stay bundled.||Warmer later, in the way a crypt is warmer than a glacier. Change nothing.||The forecast promises improvement and delivers crumbs. Keep the coat, trust nothing.||Less cold arrives later. Not comfort. Never comfort. Keep the layers on.||The cold downgrades from punishment to lesson. Your outfit stays exactly as is.||Milder later, allegedly. Your extremities will file a complaint either way. Stay bundled." | split: "||" -%}
+
+{%- assign hints_warmer_cold_0_de = "Es wird später etwas milder, bleibt aber kalt. Behalte die warmen Schichten an.||Die Temperaturen steigen leicht, aber es bleibt kalt. Am Outfit ändert sich nichts.||Später wird es weniger kalt. Deine warme Kleidung bleibt trotzdem nötig.||Eine leichte ErwÃ¤rmung ist in Sicht, aber Winterkleidung bleibt Pflicht.||Es wird ein paar Grad wärmer, bleibt aber deutlich kalt. Bleib warm eingepackt.||Mildere Luft kommt später, aber nicht mild genug zum Ablegen von Schichten.||Die Kälte lässt später etwas nach. Zieh dich trotzdem warm an." | split: "||" -%}
+{%- assign hints_warmer_cold_10_de = "Es wird später wärmer, vom Gefrierfach in den Kühlschrank. Der Mantel bleibt an.||Technisch gesehen wird es wärmer. Praktisch bleibt es Mantelwetter. Freu dich nicht zu früh.||Gute Nachricht: weniger kalt später. Schlechte Nachricht: immer noch kalt. Alles anbehalten.||Ein sanftes Tauwetter später. Deine Handschuhe bleiben im Dienst.||Es wird milder, so wie lauwarmer Kaffee milder ist. Der Mantel bleibt.||Die Kälte lockert später den Griff. Verwechsle das nicht mit Frühling.||Ein paar Grad mehr später, wie eine Gehaltserhöhung unter der Inflation. Bleib eingepackt." | split: "||" -%}
+{%- assign hints_warmer_cold_11_de = "Es wird später wärmer, von brutal zu lediglich feindselig. Behalte jede Schicht an, Hoffnung isoliert nicht.||Ein paar Grad Gnade später. Immer noch kalt genug, um alles zu bereuen. Bleib eingepackt.||Wärmer später, so wie eine Gruft wärmer ist als ein Gletscher. Ändere nichts.||Die Prognose verspricht Besserung und liefert Krümel. Behalte den Mantel, trau niemandem.||Weniger Kälte später. Nicht Komfort. Niemals Komfort. Die Schichten bleiben dran.||Die Kälte wird von Strafe zu Lektion herabgestuft. Dein Outfit bleibt exakt so.||Angeblich wird es milder. Deine Finger werden trotzdem Beschwerde einlegen. Bleib eingepackt." | split: "||" -%}
+
+{%- comment %} Scenario: Warmer Hot (already warm, destination is real heat: shade and hydration, nothing left to shed) {% endcomment %}
+{%- assign hints_warmer_hot_0_en = "It gets even hotter later. Seek shade and stay hydrated.||Real heat builds later. There is nothing left to remove, so plan for shade and water.||Temperatures climb into serious heat. Sun protection and hydration matter more than clothing now.||The heat intensifies later. Light fabrics, sunscreen, and water are your tools.||Hotter conditions develop later. Plan breaks in the shade.||Peak heat arrives later. Dress stays minimal, hydration becomes essential.||It heats up further later. Prioritize sun protection and fluids.||Even warmer later. Keep water close and avoid the midday sun." | split: "||" -%}
+{%- assign hints_warmer_hot_10_en = "It gets hotter later, and you're already out of layers to remove. Water and shade are the outfit now.||The heat gets a sequel later. Nobody asked for it. Hydrate.||Later turns hotter. Your wardrobe has done all it can. The rest is up to shade and fluids.||More heat incoming. You cannot undress your way out of this one. Drink water.||The sun turns it up later like a neighbor with new speakers. Shade and water, that's the plan.||Hotter later. Clothing has left the chat. Sunscreen and hydration remain.||The temperature climbs past reasonable later. Find shade, carry water, accept sweat.||Even hotter later. At this point your outfit is a formality. Hydrate like it's your job." | split: "||" -%}
+{%- assign hints_warmer_hot_11_en = "The heat escalates later and there is no fabric left to sacrifice. Hydrate or evaporate.||Later the sun stops playing. You cannot undress below the legal minimum, so drink water and suffer gracefully.||Peak inferno arrives later. Your outfit is irrelevant now. Shade is survival, water is currency.||It gets hotter later, as if that were necessary. Clothing cannot save you. Fluids might.||The atmosphere becomes an oven with opinions. Stay in the shade or become the roast.||More heat later. The dress code is despair and sunscreen. Hydrate relentlessly.||The sun commits fully later. There are no more layers to lose, only dignity. Drink water.||Later reaches temperatures that qualify as commentary. Shade, water, and acceptance." | split: "||" -%}
+
+{%- assign hints_warmer_hot_0_de = "Es wird später noch heißer. Such Schatten und trink genug.||Richtige Hitze baut sich auf. Ausziehen geht nicht mehr, also plane Schatten und Wasser ein.||Die Temperaturen steigen in ernsthafte Hitze. Sonnenschutz und Flüssigkeit sind jetzt wichtiger als Kleidung.||Die Hitze verstärkt sich später. Leichte Stoffe, Sonnencreme und Wasser sind deine Werkzeuge.||Später wird es noch wärmer. Halte Wasser bereit und meide die Mittagssonne.||Heißere Bedingungen später. Plane Pausen im Schatten ein.||Die Spitzenhitze kommt später. Das Outfit bleibt minimal, Trinken wird Pflicht." | split: "||" -%}
+{%- assign hints_warmer_hot_10_de = "Es wird später noch heißer, und du hast keine Schichten mehr zum Ausziehen. Wasser und Schatten sind jetzt das Outfit.||Die Hitze bekommt später eine Fortsetzung. Keiner hat danach gefragt. Trink was.||Mehr Hitze im Anmarsch. Da hilft kein Ausziehen mehr. Trink Wasser.||Die Sonne dreht später auf wie ein Nachbar mit neuen Boxen. Schatten und Wasser, das ist der Plan.||Später wird es heißer. Deine Garderobe hat alles gegeben. Der Rest ist Schatten und Flüssigkeit.||Noch heißer später. Dein Outfit ist ab jetzt Formsache. Trink, als wäre es dein Job.||Die Temperatur klettert später ins Unvernünftige. Schatten suchen, Wasser tragen, Schwitzen akzeptieren." | split: "||" -%}
+{%- assign hints_warmer_hot_11_de = "Die Hitze eskaliert später und es gibt keinen Stoff mehr zu opfern. Trink oder verdampfe.||Später hört die Sonne auf zu spielen. Unter das gesetzliche Minimum kannst du dich nicht ausziehen, also trink Wasser und leide würdevoll.||Das Inferno erreicht später den Höhepunkt. Dein Outfit ist jetzt egal. Schatten ist Überleben, Wasser ist Währung.||Es wird später noch heißer, als wäre das nötig gewesen. Kleidung rettet dich nicht mehr. Flüssigkeit vielleicht.||Die Atmosphäre wird zum Backofen mit Meinung. Bleib im Schatten oder werde zum Braten.||Die Sonne zieht später voll durch. Es gibt keine Schichten mehr zu verlieren, nur Würde. Trink Wasser.||Mehr Hitze später. Der Dresscode ist Verzweiflung und Sonnencreme. Trink gnadenlos." | split: "||" -%}
+
+{%- comment %} Scenario: Colder (cold destination, the classic add-real-warmth case) {% endcomment %}
+{%- assign hints_colder_0_en = "Temperatures drop later. Bring an extra warm layer.||It gets colder later. Make sure you have an extra layer ready.||Cooling down soon. Plan to add a warm layer later.||The air turns chilly later. Keep a warm layer within reach.||That outfit works now, but you will need extra insulation later.||Colder air moves in later. Keep a warm layer on hand.||It cools off later. Plan to add a layer when it happens.||Temperatures fall later. Bring something warm.||Chill builds later. Make sure you have insulation available.||Cooling later on. Your outfit will soon need extra warmth." | split: "||" -%}
+{%- assign hints_colder_10_en = "It gets cold later like office AC in July. Bring warmth, optimism does not insulate.||Pack an extra layer. Your outfit is overpromising future warmth.||Unless you're a radiator, that outfit will feel thin later on.||It gets cold later. Dress like you understand thermodynamics.||Don't be a hero. Add insulation before your teeth start chattering.||Later it turns colder. Your outfit is about to learn consequences, so bring warmth.||Temperatures drop later like your optimism during tax season. Pack a layer unless shivering is your thing.||The forecast cools down. Your outfit needs more insulation soon.||Cold sets in later. Pack insulation, not confidence.||The temperature drops later. Your current outfit will need backup.||It cools down later. Bring an extra layer so you can at least look prepared.||The air turns hostile later. Bring something warm or embrace the shivering.||The temperature nosedives later. Your current outfit is in denial." | split: "||" -%}
+{%- assign hints_colder_11_en = "The cold creeps in and never leaves. Add insulation later or start vibrating professionally.||The temperature plummets later like your crypto portfolio in a bear market. Bring an extra layer or regret everything.||Warmth becomes a distant memory later like affordable groceries. Wrap yourself in layers before nostalgia kicks in.||Glacial vibes approach. Add insulation later, because this outfit will not forgive you.||The temperature plummets soon. Put on extra warmth later, or become a statue with feelings.||Cold shows up later with intent. Add layers before you turn into a shivering landmark.||The forecast drops like credibility during an election year. Put on warmth before your jaw auditions for percussion.||Temperature falls hard later. Layer up early, because suffering is not a personality.||The day ends colder than a cancelled series cliffhanger. Armor up in time with layers you actually trust.||The temperature drops and stays dropped. Add insulation later, or spend the evening thinking about your life decisions.||The temperature drops like hope. Prepare accordingly." | split: "||" -%}
+
+{%- assign hints_colder_0_de = "Temperaturen fallen später. Nimm lieber eine extra Schicht mit.||Es kühlt später ab. Sorge für eine warme Schicht zum Überziehen.||Kälte im Anmarsch. Nimm lieber eine extra Schicht mit.||Das Wetter wird frischer. Eine extra Schicht ist später ratsam.||Später wird es kalt. Dein jetziges Outfit reicht nicht ganz.||Später sinken die Temperaturen weiter. Eine zusätzliche Schicht ist sinnvoll.||Es wird merklich kühler. Eine wärmende Schicht ist später ratsam." | split: "||" -%}
+{%- assign hints_colder_10_de = "Pack was Warmes ein, außer du stehst auf Zähneklappern.||Zittergefahr. Dein jetziges Outfit ist mutig, aber dumm.||Spiel später nicht den Helden. Nimm eine extra Schicht mit.||Später wird es kalt. Nimm Wärme mit, Optimismus isoliert nicht.||Wenn du kein Heizkörper bist, wird das jetzige Outfit später ziemlich dünn. Nimm was Warmes mit.||Spiel nicht den Helden. Pack eine Schicht drauf, bevor die Zähne anfangen zu klappern.||Später fallen die Temperaturen. Pack eine Schicht ein, außer Zittern ist dein Hobby.||Später wird es kälter. Pack eine Schicht drauf, bevor die Gänsehaut übernimmt.||Später wird es kälter. Dein aktuelles Outfit braucht dann Verstärkung.||Später kühlt es ab. Nimm eine extra Lage mit, damit du wenigstens vorbereitet aussiehst." | split: "||" -%}
+{%- assign hints_colder_11_de = "Hypothermie ist kein Hobby. Plane voraus oder zitter nach Hause.||Die Luft wird bösartig kalt. Ohne extra Schicht bist du verloren.||Eiszeit voraus. Dein jetziges Outfit ist später eine Einladung zum Erfrierungstod.||Die Kälte kommt nicht überraschend. Nur gnadenlos. Pack was Warmes ein.||Kälte übernimmt später das Kommando. Ohne Gnade.||Die Kälte schleicht sich später rein und bleibt. Zieh eine warme Schicht an, oder werde zur Eisskulptur mit Gefühlen.||Später fällt die Temperatur brutal. Nimm eine extra Schicht mit, sonst bereust du deine Lebensentscheidungen.||Später wird Wärme zur fernen Erinnerung wie bezahlbare Lebensmittel. Pack dich in Schichten, bevor dich nur noch Nostalgie wärmt.||Später geht's runter mit der Temperatur. Zieh was Warmes an, bevor dein Kiefer als Schlagzeug durchgeht." | split: "||" -%}
+
+{%- comment %} Scenario: Colder Mid (mild cooldown, destination stays comfortable: one light layer) {% endcomment %}
+{%- assign hints_colder_mid_0_en = "It cools off later, but only mildly. A light layer will do.||Temperatures dip later. Bring a light jacket, nothing heavy.||A cooler evening ahead. A thin extra layer is enough.||It gets noticeably cooler later, though not cold. Pack something light.||Mild cooling later. A light layer keeps you comfortable.||The air freshens up later. One thin layer covers it.||Cooler conditions develop later. A light jacket is all you need.||Temperatures ease down later. Keep a light layer handy." | split: "||" -%}
+{%- assign hints_colder_mid_10_en = "It cools down later, gently. A light jacket, not the winter arsenal.||The evening turns fresh, not arctic. Pack a thin layer and skip the drama.||Temperatures dip later. This calls for a light jacket, not a survival kit.||It gets cooler later in a polite way. One casual layer handles it.||A mild cooldown later. Bring a light layer, leave the parka in therapy.||The air cools off later, nothing personal. A hoodie level response is enough.||Later gets fresher. Think light jacket, not expedition gear.||Cooler later, but keep perspective. A thin layer is the whole solution." | split: "||" -%}
+{%- assign hints_colder_mid_11_en = "It cools later, mildly, almost apologetically. A light layer, nothing heroic.||The evening chills just enough to be noticed. Bring a thin layer or perform toughness, your call.||Temperatures drift down later. Not tragic, just enough to make bare arms a choice.||A gentle cooldown later. Pack one light layer and resist the urge to catastrophize.||It gets fresher later, the kind of cold that builds character but not frostbite. A thin layer suffices.||Later cools off just enough to punish overconfidence. One light layer buys peace.||The temperature slides down politely later. A thin jacket, no monologues required.||Cooler later, but barely worth the anxiety. Light layer, move on with your life." | split: "||" -%}
+
+{%- assign hints_colder_mid_0_de = "Es kühlt später ab, aber nur leicht. Eine dünne Schicht reicht.||Die Temperaturen sinken später etwas. Nimm eine leichte Jacke mit, nichts Dickes.||Ein kühlerer Abend steht bevor. Eine dünne extra Schicht genügt.||Es wird später spürbar kühler, aber nicht kalt. Pack etwas Leichtes ein.||Milde Abkühlung später. Eine leichte Schicht hält dich bequem warm.||Die Luft frischt später auf. Eine dünne Lage reicht völlig.||Kühlere Bedingungen später. Eine leichte Jacke ist alles, was du brauchst." | split: "||" -%}
+{%- assign hints_colder_mid_10_de = "Es kühlt später ab, aber sanft. Eine leichte Jacke, nicht das Winterarsenal.||Der Abend wird frisch, nicht arktisch. Pack eine dünne Schicht ein und spar dir das Drama.||Die Temperaturen sinken später. Das verlangt eine leichte Jacke, kein Überlebenspaket.||Es wird später höflich kühler. Eine lässige Schicht regelt das.||Milde Abkühlung später. Nimm was Leichtes mit, der Parka darf zu Hause bleiben.||Später wird es frischer. Denk an eine leichte Jacke, nicht an Expeditionsausrüstung.||Kühler später, aber bleib entspannt. Eine dünne Schicht ist die ganze Lösung." | split: "||" -%}
+{%- assign hints_colder_mid_11_de = "Es kühlt später ab, mild, fast entschuldigend. Eine leichte Schicht, keine Heldentaten.||Der Abend wird gerade kühl genug, um aufzufallen. Nimm eine dünne Schicht mit oder spiel den Harten, deine Wahl.||Die Temperaturen sinken später. Nicht tragisch, nur genug, um nackte Arme zur Entscheidung zu machen.||Sanfte Abkühlung später. Pack eine leichte Schicht ein und widersteh der Katastrophenstimmung.||Es wird später frischer, die Art von Kälte, die Charakter formt, aber keine Erfrierungen. Eine dünne Lage reicht.||Später kühlt es gerade genug ab, um Übermut zu bestrafen. Eine leichte Schicht kauft dir Frieden." | split: "||" -%}
+
+{%- comment %} Scenario: Colder Hot (cooling from extreme heat, destination still hot: pure relief, no layer) {% endcomment %}
+{%- assign hints_colder_hot_0_en = "It cools down later, but stays hot. No extra layer needed.||Temperatures ease later while remaining warm. Your light outfit keeps working.||The heat softens later. No need to pack anything extra.||A cooler stretch arrives later, but it stays warm enough for light clothing.||Relief comes later as temperatures drop, though it remains warm.||It gets less hot later. Keep the light outfit, skip the extra layer.||The peak heat passes later. Conditions stay warm and comfortable.||Cooler air arrives later, but nothing you need to dress for." | split: "||" -%}
+{%- assign hints_colder_hot_10_en = "It cools off later, from broiling to merely warm. No jacket required, just gratitude.||The heat backs off later. Do not pack a sweater, this is relief, not a cold front.||Temperatures drop later into what normal people call summer. Stay as you are.||Later gets cooler, meaning survivable instead of scorching. Your outfit is fine.||The oven dials down later. Still warm, no layers needed, just enjoy it.||It cools from ridiculous to reasonable later. Resist the urge to bring a jacket.||The heat takes its foot off the gas later. You still won't need sleeves.||Cooler later, in the way a sauna is cooler than a volcano. Stay light." | split: "||" -%}
+{%- assign hints_colder_hot_11_en = "The heat retreats later, defeated but not gone. No layers needed, just quiet relief.||It cools from unbearable to tolerable later. Do not confuse this with autumn, keep the shorts.||The furnace loses interest later. Still warm enough that a jacket would be satire.||Temperatures fall later, from punishment to warning. Your outfit survives unchanged.||Later brings mercy in the form of slightly less heat. Anyone carrying a sweater is showing off.||The sun eases up later like a boss leaving early. Still warm. Change nothing.||It gets cooler later, which at these temperatures means almost pleasant. Stay light and suspicious.||The heat stands down later. You remain in summer clothes. This is the good ending." | split: "||" -%}
+
+{%- assign hints_colder_hot_0_de = "Es kühlt später ab, bleibt aber heiß. Keine extra Schicht nötig.||Die Temperaturen sinken später, es bleibt aber warm. Dein leichtes Outfit funktioniert weiter.||Die Hitze lässt spÃ¤ter nach. Du musst nichts extra einpacken.||Später wird es kühler, aber es bleibt sommerlich warm.||Später kommt Abkühlung, aber nichts, wofür du dich umziehen musst.||Die größte Hitze zieht später ab. Es bleibt warm und angenehm.||Es wird spÃ¤ter weniger heiß. Bleib beim leichten Outfit, spar dir die extra Schicht." | split: "||" -%}
+{%- assign hints_colder_hot_10_de = "Es kühlt später ab, vom Backofen auf angenehm warm. Keine Jacke nötig, nur Dankbarkeit.||Die Hitze zieht sich später zurück. Pack keinen Pulli ein, das ist Erleichterung, keine Kaltfront.||Die Temperaturen fallen später auf das, was normale Menschen Sommer nennen. Bleib wie du bist.||Der Ofen wird später runtergedreht. Immer noch warm, keine Schichten nötig, einfach genießen.||Es kühlt von absurd auf vernünftig ab. Widersteh dem Drang, eine Jacke mitzunehmen.||Die Hitze nimmt später den Fuß vom Gas. Ärmel brauchst du trotzdem keine.||Kühler später, so wie eine Sauna kühler ist als ein Vulkan. Bleib leicht angezogen." | split: "||" -%}
+{%- assign hints_colder_hot_11_de = "Die Hitze zieht sich später zurück, geschlagen, aber nicht weg. Keine Schichten nötig, nur stille Erleichterung.||Es kühlt von unerträglich auf erträglich ab. Verwechsle das nicht mit Herbst, die Shorts bleiben.||Der Hochofen verliert später das Interesse. Immer noch warm genug, dass eine Jacke Satire wäre.||Die Temperaturen fallen später, von Strafe zu Verwarnung. Dein Outfit übersteht das unverändert.||Später kommt Gnade in Form von etwas weniger Hitze. Wer einen Pulli mitnimmt, will nur angeben.||Die Sonne macht später Feierabend, früher als dein Chef. Es bleibt warm. Ändere nichts.||Die Hitze tritt später ab. Du bleibst in Sommerkleidung. Das ist das gute Ende." | split: "||" -%}
+
+{%- comment %} Scenario: Arc (warms up first, cools down again later: layers off, then back on) {% endcomment %}
+{%- assign hints_arc_0_en = "It warms up first, then cools down again later. Wear layers you can remove and put back on.||Temperatures rise before falling again toward evening. Flexible layers cover both.||A warm middle of the day, cooler again later. Keep any layers you shed with you.||It gets warmer, then colder again by evening. Removable layers you can carry are ideal.||Warm peak ahead, cooler finish. Dress in layers and hold on to them.||Up first, down later. One adjustable outfit handles the whole day.||The day warms up and cools off again. Plan to take layers off and put them back on." | split: "||" -%}
+{%- assign hints_arc_10_en = "The day does a full arc: it warms up, peaks, and cools back down. Your layers come off and go back on, so keep them close.||Warm later, cold after that. Whatever you take off at noon, you will want back by evening. Plan custody accordingly.||The temperature goes up, then changes its mind. Shed layers, but do not abandon them anywhere.||Classic day shape: heat in the middle, chill at both ends. Layers are a subscription today, not a single purchase.||It warms up, then takes it all back by evening. Your jacket is off duty, not fired.||Peak warmth around midday, refund in the evening. Keep the receipts, meaning your layers.||The forecast is a round trip: warmer out, colder back. Pack layers for both directions." | split: "||" -%}
+{%- assign hints_arc_11_en = "The day rehearses all four seasons. Carry layers like a sherpa or suffer twice, once sweating, once shivering.||Warmth arrives, peaks, and abandons you by evening. Keep every layer within reach, trust nothing.||The temperature climbs just to make the evening drop hurt more. Shed layers, guard them, redeploy at dusk.||A brief warm illusion, then the cold returns to collect. Layers off at noon, layers on at dusk, no complaints accepted.||The day promises summer and issues a refund by evening. Carry your layers everywhere like emotional baggage.||Warm middle, cold ending, like most careers. Keep your layers on standby all day.||The forecast is a betrayal in two acts. Act one: sweat. Act two: shiver. Costume changes required." | split: "||" -%}
+
+{%- assign hints_arc_0_de = "Es wird erst wärmer, später wieder kühler. Trag Schichten, die du ablegen und wieder anziehen kannst.||Die Temperaturen steigen zunächst und fallen zum Abend wieder. Flexible Schichten decken beides ab.||Warme Tagesmitte, kühlerer Abend. Behalte abgelegte Schichten bei dir.||Es wird wärmer und gegen Abend wieder kälter. Ablegbare Schichten zum Mitnehmen sind ideal.||Erst rauf, dann runter. Ein anpassbares Outfit reicht für den ganzen Tag.||Der Tag wärmt sich auf und kühlt wieder ab. Plane ein, Schichten abzulegen und später wieder anzuziehen." | split: "||" -%}
+{%- assign hints_arc_10_de = "Der Tag macht den vollen Bogen: aufwärmen, Höhepunkt, abkühlen. Deine Schichten gehen aus und wieder an, also behalte sie in der Nähe.||Erst warm, dann wieder kalt. Was du mittags ausziehst, willst du abends zurück. Plane das Sorgerecht entsprechend.||Die Temperatur steigt und überlegt es sich dann anders. Leg Schichten ab, aber lass sie nirgendwo liegen.||Klassischer Tagesverlauf: Hitze in der Mitte, Frische an beiden Enden. Schichten sind heute ein Abo, kein Einmalkauf.||Es wird warm und abends wird alles zurückgenommen. Deine Jacke hat Pause, ist aber nicht gekündigt.||Die Prognose ist eine Rundreise: wärmer hin, kälter zurück. Pack Schichten für beide Richtungen ein." | split: "||" -%}
+{%- assign hints_arc_11_de = "Der Tag probt alle vier Jahreszeiten. Schlepp Schichten wie ein Sherpa oder leide doppelt, einmal schwitzend, einmal zitternd.||Die Wärme kommt, glänzt kurz und lässt dich am Abend fallen. Behalte jede Schicht griffbereit, trau dem Frieden nicht.||Die Temperatur steigt nur, damit der Absturz am Abend mehr wehtut. Schichten ablegen, bewachen, abends wieder anlegen.||Eine kurze warme Illusion, dann kommt die Kälte zum Kassieren. Mittags Schichten aus, abends Schichten an, Beschwerden zwecklos.||Der Tag verspricht Sommer und liefert abends die Rückerstattung. Trag deine Schichten überall mit hin wie emotionalen Ballast.||Warme Mitte, kaltes Ende, wie die meisten Karrieren. Halte deine Schichten den ganzen Tag in Bereitschaft.||Die Prognose ist ein Verrat in zwei Akten. Erster Akt: schwitzen. Zweiter Akt: zittern. Kostümwechsel erforderlich." | split: "||" -%}
+
+{%- comment %} Scenario: Wetter {% endcomment %}
+{%- assign hints_wetter_0_en = "Rain moves in later. Bring a waterproof layer.||Precipitation ahead. Bring a rain jacket or umbrella.||Showers are expected later. Keep an umbrella or rain shell handy.||It turns wet later. Bring something that blocks rain.||Rain incoming. Make sure your outer layer sheds water.||It will get wet later. Bring an umbrella or a rain shell.||Showers may develop later. Keep waterproof protection ready.||Wet weather arrives later. Plan for a waterproof layer.||Rain is likely later. Bring an umbrella or a rain jacket.||Wet weather arrives later. Keep rain gear within reach.||Wet conditions later. A shell or umbrella will help." | split: "||" -%}
+{%- assign hints_wetter_10_en = "The sky will leak later like a cheap apartment ceiling. Cover up or accept damp consequences.||Nice outfit. It would be a shame if it got soaked later. Bring an umbrella.||Rain shows up later. Your outfit won't enjoy it.||Water is coming. A hood is the minimum requirement for dignity.||Rain shows up later. You can ignore it, but your outfit won't forgive you.||Later the sky starts dripping. Bring cover or embrace the damage.||Rain shows up later. Protect the outfit or learn a lesson.||Wet conditions later. Bring a waterproof layer if you want to stay presentable.||Showers later. Keep a shell ready unless you like damp drama.||Water moves in. Bring an umbrella before your outfit quits.||Rain later. A waterproof layer is cheaper than regret.||Rain moves in later. Protection now prevents unnecessary suffering.||Is the rain local? Artisanal? Free-range? Doesn't matter. It's coming. Bring an umbrella.||Rain targets you specifically. Defense is recommended." | split: "||" -%}
+{%- assign hints_wetter_11_en = "The clouds arm themselves for combat. Bring a shield later or accept the soaking as character development.||Aquatic misery approaches. Wear waterproof gear later or slowly dissolve in public.||The sky targets your outfit personally. Rain later. Bring an umbrella or accept your fate as a drowned rat.||The forecast turns hostile and wet. Cover up later or embrace your new life as a damp object.||Nature pulls the flush eventually. Wear a raincoat later if you enjoy remaining human-shaped.||Rain builds with intent. Shield up later or get flattened into wet fabric.||The forecast turns hostile and wet. Wear a shell later or become a cautionary puddle.||Water arrives later like a verdict. Cover up with an umbrella or accept the sentence.||The sky opens later with zero mercy. Bring waterproof armor or become a warning to others.||The forecast turns aquatic and hostile. Defend yourself now or drown in regret later." | split: "||" -%}
+
+{%- assign hints_wetter_0_de = "Es regnet später vermutlich. Pack einen Schirm oder eine Regenjacke ein.||Es wird später nass. Achte auf eine wasserdichte Schicht.||Niederschlag erwartet. Dein Outfit braucht einen Regenschutz.||Schauer ziehen auf. Bring dich und deine Kleidung später in Sicherheit.||Das Wetter schlägt später um. Halte Regensachen griffbereit.||Später ist mit Regen zu rechnen. Ein Regenschutz ist empfehlenswert.||Nasse Phasen im Tagesverlauf möglich. Pack einen Schirm oder eine Regenjacke ein." | split: "||" -%}
+{%- assign hints_wetter_10_de = "Der Himmel wird später undicht. Nimm einen Schirm mit oder sieh aus wie ein begossener Pudel.||Wildlederschuhe sind heute eine ganz dumme Idee. Es wird später nass.||Später kommt eine Gratis-Dusche von oben. Deine Frisur wird es hassen.||Regenalarm. Eine Kapuze ist später das Minimum an Würde.||Später regnet es. Du kannst es ignorieren, aber dein Outfit wird es dir nicht verzeihen.||Ein Friesennerz ist spÃ¤ter kein modisches Statement, sondern Notwendigkeit.||Nettes Outfit. Wäre schade, wenn es spÃ¤ter komplett durchnässt. Pack einen Schirm ein.||Später kommt der Regen. Schütz das Outfit mit Regenjacke oder Schirm, oder lern aus deinen Fehlern.||Später wird es nass. Nimm eine wasserdichte Schicht mit, wenn du halbwegs vorzeigbar bleiben willst.||Später zieht Regen auf. Eine Regenjacke spart dir unnötiges Leid.||Später kommt Regen. Des isch koi Witz. Nimm an Schirm mit oder lauf rum wie a begossener Pudel." | split: "||" -%}
+{%- assign hints_wetter_11_de = "Die Wolken rüsten auf für den Kampf. Nimm einen Schirm oder akzeptiere die Durchnässung als Charakterbildung.||Feuchtes Elend voraus. Nimm Regenschutz oder löse dich langsam in der Öffentlichkeit auf.||Die Natur drückt später die Spülung. Sei bereit.||Der Himmel nimmt dein Outfit später persönlich. Nimm einen Schirm oder akzeptiere dein Schicksal als nasse Ratte.||Später wird es feindselig und nass. Schütz dich mit Schirm oder Regenjacke, oder lebe als feuchtes Etwas weiter.||Später wird es nass und unangenehm. Nimm eine Regenjacke mit, oder du wirst zur warnenden Pfütze.||Der Regen kommt später mit Nachdruck. Nimm einen Schirm, oder werde zur Warnung für andere." | split: "||" -%}
+
+{%- comment %} Scenario: Drier {% endcomment %}
+{%- assign hints_drier_0_en = "Rain clears later. You can remove the waterproofs soon.||Drying out ahead. That umbrella will not be needed for long.||Showers end later. Plan to remove the rain gear.||Weather improves with time. Switch to dry layers when it does.||The rain stops later. Your waterproof layer becomes optional.||It dries out later. You can stow the rain layer soon.||Wet weather fades soon. Plan to remove waterproof gear.||Conditions improve later. Drop rain protection when it clears.||Showers taper off later. Your shell becomes optional.||Dry weather returns later. Lighten up when it does.||Showers clear later. Plan to remove your rain protection." | split: "||" -%}
+{%- assign hints_drier_10_en = "The rain rage-quits later like a gamer on a losing streak. Stop dressing like a fisherman when it does.||Rain quits later. Your umbrella transforms into an awkward stick you'll carry around for no reason.||Rain stopping later. Peel off the waterproof layer before it looks weird.||Retire the shell later. Your outfit can finally breathe.||Dryness returns soon. End the deep-sea diver cosplay.||The sky calms down later. You can stop dressing like rain is a lifestyle.||Rain ends soon. Your umbrella becomes a useless prop you'll awkwardly carry home.||It clears later. Remove the shell before it becomes your personality.||Dry conditions return later. Let your outfit breathe for once and drop the rain layer.||The showers leave soon. Retire the waterproof layer later and act normal again.||The wetness admits defeat. Retire your rain gear with honor." | split: "||" -%}
+{%- assign hints_drier_11_en = "The deluge ends soon. Your raincoat becomes a wet, pointless burden you'll carry home like regret.||Water torture finishes soon. Remove the waterproof shell and rejoin breathable reality when it does.||The sky empties out. That raincoat becomes dead weight, so drop it when it clears.||The clouds run out of ammo. Lower your shields later and stop wearing waterproof armor.||Dry weather returns. Shed your waterproof skin later like rain never happened.||The rain stops later. Drop the armor and rejoin normal life, if you remember how.||Water retreats. Your rain shell turns into useless wet baggage soon.||The sky runs dry soon. Peel off the waterproof layer later before you start squeaking.||The storm exhausts itself soon. Abandon the shell later and let air touch you again.||Dryness returns soon. Remove the rain layer when it does, because you are not a submarine.||Rain evacuates like credibility from a scandal. Shed the armor and move forward." | split: "||" -%}
+
+{%- assign hints_drier_0_de = "Der Regen hört bald auf. Du kannst die Regensachen später wegpacken.||Es wird trockener. Der Schirm wird bald überflüssig.||Wetterbesserung in Sicht. Die Regenjacke kannst du später offen tragen.||Schauer werden bald enden. Du kannst die Regensachen später wegpacken.||Kein Regen später. Der Schirm wird später optional.||Es wird zunehmend trocken. Du kannst die Regensachen später wegpacken." | split: "||" -%}
+{%- assign hints_drier_10_de = "Der Regen gibt auf. Du kannst aufhören, wie ein Nordseefischer auszusehen.||Später hört der Regen auf. Dein Schirm wird zum nutzlosen Requisit, das du peinlich rumträgst.||Trockenheit kehrt später zurück. Dein U-Boot-Outfit ist bald übertrieben.||Der Regen zieht bald ab. Schäl dich aus der Plastikpelle, bevor es komisch aussieht.||Trockenheit kehrt zurück. Schäl dich aus der Regenhülle, bevor es verzweifelt aussieht.||Später klart es auf. Leg die Regenjacke ab, bevor sie zu deiner Persönlichkeit wird.||Trockenheit kehrt zurück. Beende das Tiefseetaucher-Cosplay." | split: "||" -%}
+{%- assign hints_drier_11_de = "Die Sintflut endet. Dein Regenmantel wird zur nassen, unnützen Erinnerung an schlechte Entscheidungen.||Waterboarding ist bald vorbei. Befrei dich später aus der Plastikhülle und atme durch.||Die Kübel sind bald leer. Deine Regenjacke ist bald nur noch Ballast.||Bald haben die Wolken keine Munition mehr. Senk später die Schilde und leg die wasserdichte Rüstung ab.||Bald wird es wieder trocken. Leg später die Regenhaut ab, als wäre nie etwas passiert.||Später hört der Regen auf. Leg die Rüstung ab und kehr ins normale Leben zurück, wenn du dich daran noch erinnerst.||Bald zieht sich der Regen zurück. Dann wird die Regenjacke zu nutzlosem, nassem Gepäck.||Es wird bald trocken. Schäl dich aus dem Friesennerz, bevor du anfängst zu quietschen." | split: "||" -%}
+
+{%- comment %} Scenario: Wetter & Warmer {% endcomment %}
+{%- assign hints_wetter_warmer_0_en = "Rain and heat arrive together later. Bring breathable rain protection.||Warm showers ahead. Pack a light shell or an umbrella.||It turns humid and wet soon. Avoid heavy rain gear later.||Tropical conditions develop later. Keep waterproofs light.||Wet but warm later. Dress lightly under your rain shell.||Warm rain develops later. Pack a breathable shell.||Humid and wet later. Keep rain protection light and airy.||Warm and wet later. Pack a light rain layer.||Warm showers later. Bring light rain gear." | split: "||" -%}
+{%- assign hints_wetter_warmer_10_en = "Steam room energy later. Heavy waterproofs will betray you.||Warm rain starting later. You will need a light shell, not a sauna suit.||Warm rain later. Do not turn your outfit into a boil-in-the-bag situation.||Warm rain arrives soon. The goal is dry, not cooked.||Sweat and rain team up later like a buddy cop movie. Bring breathable gear.||It gets warm and wet later. Bring a shell, not a portable greenhouse.||Warm rain later. Stay dry without turning into steamed laundry.||Humid showers ahead. Wear breathable gear or simmer quietly.||Warm and wet incoming. Choose a light shell unless you enjoy sweating." | split: "||" -%}
+{%- assign hints_wetter_warmer_11_en = "Welcome to the swamp phase. Wear breathable rain gear later or steam yourself into silence.||The air thickens into soup. Dress lightly later and use a breathable shell, unless you want to be the garnish.||Moist heat builds. Bring light, breathable rain protection later or let nature cultivate moss on you.||Suffocating dampness later. Heavy layers become a slow-cooking death sentence.||Warm rain starting later. Choose breathable rain protection, unless you enjoy being steamed like a dumpling.||Warm rain later. Wear breathable protection or become part of the humidity exhibit.||Heat and rain combine later. Pick a shell that breathes, or you will not.||The atmosphere thickens into hostility. Light waterproofs or become the broth." | split: "||" -%}
+
+{%- assign hints_wetter_warmer_0_de = "Es wird wärmer, aber nass. Nimm eine leichte, atmungsaktive Regenjacke.||Schwüles Wetter voraus. Bloß keine dicke Winterjacke als Regenschutz.||Tropische Verhältnisse voraus. Dein Regenschutz muss atmen können.||Es wird nass, aber warm. Vermeide Hitzestau unter der Regenjacke.||Warmes, feuchtes Wetter setzt sich durch. Atmungsaktive Kleidung wird wichtig." | split: "||" -%}
+{%- assign hints_wetter_warmer_10_de = "Tropenhausfeeling im Anmarsch. Wer später eine dicke Jacke trägt, verliert.||Warmer Regen voraus. Das Ziel ist trocken bleiben, nicht Sous-Vide-Garen.||Später schwitzt du entweder von innen oder von außen. Nimm eine atmungsaktive Regenschicht mit.||Wer jetzt falsch plant, gart sich selbst. Such lieber schon mal eine atmungsaktive Regenjacke.||Regen und Wärme verbünden sich später gegen dich. Nimm atmungsaktiven Regenschutz.||Später wird es warm und nass. Nimm eine dünne Regenjacke, kein tragbares Gewächshaus.||Später kommen schwüle Schauer. Trag atmungsaktive Lagen, oder köchel leise vor dich hin.||Später wird es warm und nass. Nimm eine leichte Hülle, außer du schwitzt gerne." | split: "||" -%}
+{%- assign hints_wetter_warmer_11_de = "Willkommen in der Sumpfphase. Trag später atmungsaktiven Regenschutz oder dünste dich selbst stumm.||Die Natur versucht später, Moos auf dir zu züchten. Nimm leichten, atmungsaktiven Regenschutz.||Du bist bald der Knödel im Dampfgarer. Viel Glück trocken zu bleiben.||Später wird die Luft zur Suppe. Zieh dich leicht an und nimm eine atmungsaktive Regenhülle, sonst bist du die Einlage.||Später wird es erstickend feucht. Schwere Schichten werden zum langsamen Todesurteil.||Später kommt warmer Regen. Nimm eine atmungsaktive Regenschicht, außer du willst gedünstet werden wie ein Maultäschle.||Feuchte Hitze baut sich auf. Nimm leichten, atmungsaktiven Regenschutz mit, oder lass die Natur Moos auf dir züchten." | split: "||" -%}
+
+{%- comment %} Scenario: Wetter & Colder {% endcomment %}
+{%- assign hints_wetter_colder_0_en = "Cold rain arrives later. Bring warmth and waterproof protection.||Chilly and wet conditions ahead. Pack insulation and rain protection.||Rough weather builds. Reinforce your outfit against cold and wet.||Colder air and rain develop. Bring insulation plus waterproof coverage.||Wet conditions turn colder later. Pack insulation and a rain layer.||Rain moves in as temperatures fall. Bring something to keep warm and stay dry.||Cold showers later. Pack warmth with solid water protection.||Damp and chilly later. Bring protection for both cold and rain.||Cold rain later. Bring warm, waterproof layers.||Wet and cold conditions ahead. Pack for both." | split: "||" -%}
+{%- assign hints_wetter_colder_10_en = "Cold mud season approaches. Start building a waterproof fortress.||Wet and cold incoming. Dress like a hardened fisherman.||Freezing rain shows up later. Dressing light will hurt.||Grim weather ahead. Warmth plus waterproofs equals survival.||Later it turns cold and wet. Build the outfit like a bunker with sleeves.||Wet and cold incoming. Armor up before you start complaining.||Cold rain later. Bring insulation and waterproofs, not confidence." | split: "||" -%}
+{%- assign hints_wetter_colder_11_en = "Nature gears up to break you later like an overzealous personal trainer. Bring warm layers and waterproofs, unless you enjoy being miserable.||Bone-chilling dampness creeps in later. Layer up or shiver like a wet dishrag.||The sky spits ice eventually. Defend yourself later with insulation and waterproof armor.||Cold and wet unite soon like the worst team-up. Armor up later with warmth and waterproofs before regret sets in.||Later it turns cold and wet. Layer up, or become a shivering sponge with broken dreams.||Cold rain later. Armor up with real insulation and waterproof layers, or get punished slowly.||The forecast becomes a test of will. Layer every defense or fail publicly." | split: "||" -%}
+
+{%- assign hints_wetter_colder_0_de = "Es wird nasskalt. Du brauchst Wärme und Regenschutz gleichzeitig.||Ekelwetter voraus. Isolation und Regenschutz werden Pflicht.||Temperatursturz und Regen im Anmarsch. Priorisiere warme, wasserdichte Kleidung.||Es wird kühl und nass. Pack dich später gut ein.||Es wird ungemütlich. Dein Outfit muss später gegen Kälte und Nässe helfen." | split: "||" -%}
+{%- assign hints_wetter_colder_10_de = "Das Wetter hat später schlechte Laune. Bau dir eine wasserdichte Festung.||Später wird es kalt und nass. Zieh dich an wie für eine Polarexpedition.||Eisregen im Anmarsch. Wer sich dünn anzieht, hat das Leben nicht verstanden.||Bald wird das Wetter einfach grundlos gemein. Versuch später warm und trocken zu bleiben.||Später wird es nasskalt wie ein Hafengeburtstag im Herbst. Zieh dich an wie für eine Polarexpedition.||Nass und kalt im Anmarsch. Zieh dich an wie ein abgehärteter Seemann." | split: "||" -%}
+{%- assign hints_wetter_colder_11_de = "Die Natur will dich später brechen wie ein übermotivierter Fitnesstrainer. Du brauchst alles, was warm und trocken hält.||Knochenkalte Nässe war gestern, jetzt kommt der nasse Tod. Versuche später warm und trocken zu bleiben.||Es regnet später Eiswürfel. Verteidige dich.||Der Himmel hat beschlossen, dich zu testen. Versuche später warm und trocken zu bleiben.||Es wird später nasskalt wie nach einem Torpedotreffer. Verteidige dich mit Wärme und Regenschutz.||Es wird später kalt und nass. Bau dir ein Outfit wie einen Bunker mit Ärmeln.||Kälte und Nässe verbünden sich wie das schlechteste Team-up. Rüste dich mit Wärme und Wasserschutz, bevor du es bereust." | split: "||" -%}
+
+{%- comment %} Scenario: Drier & Warmer {% endcomment %}
+{%- assign hints_drier_warmer_0_en = "Clearing and warming ahead. Plan to remove heavy layers later.||Rain stops and heat rises soon. Plan to shed layers over time.||Weather improves later. Your outfit should get lighter as things progress.||Sun breaks through later. Drop rain gear and warmth when it does.||It clears and warms later. Plan to remove rain gear and lighten up.||Sun returns with warmth soon. Shed heavy pieces as conditions improve.||Clearing skies bring warmer conditions later. Adjust your outfit accordingly when it does.||Later it gets drier and warmer. Drop extra layers when it does.||Better weather later. Keep your outfit ready to get lighter." | split: "||" -%}
+{%- assign hints_drier_warmer_10_en = "The weather apologizes later. Ditch the gear and move on.||From wet to sweat. Have an exit strategy for your layers.||The sun returns to the scene soon. Strip off the waterproof layer when it does.||Later it clears and warms. Do not be the weirdo in a raincoat once it dries up.||Later it clears and warms. Retire the shell before it looks desperate.||Rain ends and heat starts soon. Remove layers like you planned this.||Sunshine later. Stop wearing waterproofs like it is a lifestyle choice.||It turns nicer soon. Lose the waterproof layer before you start sweating about it." | split: "||" -%}
+{%- assign hints_drier_warmer_11_en = "The sky stops crying and starts burning soon. Drop the rain gear or steam quietly when it does.||Chaos winds down. Shed the survival gear later or sweat pointlessly.||The weather flips like a politician's promises. Sun later. Ditch the raincoat before you marinate in your own sweat.||Later it clears and heats up. Remove rain gear and extra warmth in time, or cook in your own planning.||The day flips to bright heat. Abandon the shell later and go lighter, unless you like sweating for no reason.||Weather pivots hard like a campaign promise. Strip down later and ditch waterproofs, because the new regime is heat.||The sky pivots without warning. Lighten up or become a sweaty monument to over-preparation." | split: "||" -%}
+
+{%- assign hints_drier_warmer_0_de = "Es klart auf und wird wärmer. Du kannst später Schichten ablegen.||Regen stoppt, Sonne kommt. Mach dich bereit, bald Schichten auszuziehen.||Wetterbesserung in Sicht. Dein Outfit sollte flexibel und leichter werden.||Trockener und wärmer voraus. Bald können die Regensachen weg.||Es wird schön. Plane später einen Outfitwechsel ein.||Es wird später freundlicher und wärmer. Dein Outfit kann dann leichter werden.||Die Sonne setzt sich später durch. Mach dich bereit die Regenkleidung auszuziehen.||Das Wetter verbessert sich bald spürbar. Mach dich bereit Schichten abzulegen." | split: "||" -%}
+{%- assign hints_drier_warmer_10_de = "Das Wetter entschuldigt sich bald. Weg mit dem Plastik, hallo Sonne.||Die Sonne kehrt zum Tatort zurück. Schäl dich bald mal aus den Schichten.||Wetterupgrade voraus. Tausch bald die Kapuze gegen eine Sonnenbrille.||Sonne meldet sich später zurück wie Peter Lustig nach der Werbepause. Regenschutz wird dann peinlich.||Es klart auf und wird warm. Sei nicht der Spinner in der Regenjacke, wenn es trocken ist.||Es klart auf und wird warm. Leg die Hülle ab, bevor es verzweifelt aussieht." | split: "||" -%}
+{%- assign hints_drier_warmer_11_de = "Der Himmel hört bald auf zu heulen und fängt an zu brennen. Wirf den Regenschutz ab oder dünste still vor dich hin.||Das Chaos endet bald. Wirf dann die Überlebensausrüstung weg oder schwitze sinnlos.||Das Wetter schwenkt hart um wie ein Wahlversprechen. Leg die Regenklamotten ab oder mariniere in deinem eigenen Schweiß.||Das Wetter schwenkt hart um wie ein Politiker im Wahlkampf. Leg die Überlebensausrüstung ab oder schwitze sinnlos." | split: "||" -%}
+
+{%- comment %} Scenario: Drier & Colder {% endcomment %}
+{%- assign hints_drier_colder_0_en = "Rain ends later, then temperatures drop. Swap waterproofs for warmth when it does.||Conditions dry out while temperatures fall. Keep a warm layer ready.||Clear and crisp ahead. Lose the waterproofs, keep the warmth when it does.||Dry and cold later. Bring an extra layer for when the rain ends.||The rain tapers off, then it cools down later. Replace waterproofs with warmth when it does.||Drier air arrives with colder temps soon. Keep insulation ready.||Skies clear but temperatures fall. Keep a warm layer ready for after the rain.||Rain ends later. Bring a warm layer for the cooler stretch.||It turns dry but colder soon. Plan for warmth once waterproofs are not needed." | split: "||" -%}
+{%- assign hints_drier_colder_10_en = "Water leaves and the cold takes over. Swap plastic for wool.||Dry freeze ahead. Ditch the shell and grab insulation once it does.||Later it dries out and cools off. Swap rain defense for warmth.||Dry and colder later. Your umbrella retires, your warm layers get promoted." | split: "||" -%}
+{%- assign hints_drier_colder_11_en = "No more rain, just raw cold later. Pack warmth now, because your future self will complain.||The forecast turns crisp and mean. Dress warm later, because the wind does not care about your outfit.||Dry and cold later. Put on real warmth once the rain ends, or become a frozen monument.||No more rain later. Just cold air and the realization that comfort is not coming back.||The wet phase ends. The cold phase continues. Adjust your expectations and your layers once it does.||Rain exits, cold settles permanently. Your outfit faces a regime change." | split: "||" -%}
+
+{%- assign hints_drier_colder_0_de = "Regen endet bald, aber es kühlt ab. Tausch die Regenjacke bald gegen was wärmeres.||Es wird später trocken, aber kalt. Halte eine warme Schicht bereit.||Niederschlag stoppt bald, aber die Temperatur fällt. Halte eine warme Schicht bereit.||Es wird später knackig kalt. Zieh dich warm an, sobald der Regen durch ist.||Der Regen zieht ab, aber es bleibt kalt. Halte eine warme Schicht bereit.||Trockene, kalte Luft setzt sich später durch. Halte eine warme Schicht bereit.||Es wird später trocken, aber unangenehm kühl. Halte eine warme Schicht bereit." | split: "||" -%}
+{%- assign hints_drier_colder_10_de = "Es regnet bald nicht mehr, aber dann frierst du. Tausch später Schirm gegen Schal.||Du wirst später nicht mehr nass, aber zitterst. Nimm was Warmes mit.||Trockene Kälte voraus. Weg mit der Plastikhülle, her mit dem Mantel.||Später ist es nicht mehr nass, sondern nur noch arschkalt. Pack dich also bald ein." | split: "||" -%}
+{%- assign hints_drier_colder_11_de = "Der Regen ist bald weg, dann kommt aber die Kälte. Mach dich bereit.||Es wird frisch, nein, eiskalt! Du wurdest gewarnt.||Bald wird es trocken und eisig wie die Stimmung bei der Tagesschau. Zieh was Warmes an oder frier still.||Kein Regen mehr, nur rohe Kälte. Pack jetzt Wärme ein, denn dein zukünftiges Ich wird sich beschweren." | split: "||" -%}
 
 {%- comment %}
-Theme whitelist: the outfits a theme has a finished drawing for, as
-,<outfit>_<dry|rain>, entries, or 'ALL' once all 16 exist. A theme with
-an empty list still gets its themed words over the plain outfit; a list
-naming art that was never drawn shows a broken image all day, which is
-why tools/check_sprites.py checks every entry against sprites/.
+Note to self:
+Pick active hint libraries based on lang.
+Fallback to EN if DE is missing/empty.
+{%- endcomment -%}
 
-The new outfit set has no themed drawings yet. To add one, in the same
-commit as its artwork, wrap the line below in a case on active_theme with
-a branch per theme, e.g. xmas -> ',coat_dry,coat_rain,'.
-{%- endcomment %}
-{%- assign theme_whitelist = '' -%}
+{%- assign hints_perfect_0 = hints_perfect_0_en -%}
+{%- assign hints_perfect_10 = hints_perfect_10_en -%}
+{%- assign hints_perfect_11 = hints_perfect_11_en -%}
+{%- assign hints_warmer_0 = hints_warmer_0_en -%}
+{%- assign hints_warmer_10 = hints_warmer_10_en -%}
+{%- assign hints_warmer_11 = hints_warmer_11_en -%}
+{%- assign hints_warmer_cold_0 = hints_warmer_cold_0_en -%}
+{%- assign hints_warmer_cold_10 = hints_warmer_cold_10_en -%}
+{%- assign hints_warmer_cold_11 = hints_warmer_cold_11_en -%}
+{%- assign hints_warmer_hot_0 = hints_warmer_hot_0_en -%}
+{%- assign hints_warmer_hot_10 = hints_warmer_hot_10_en -%}
+{%- assign hints_warmer_hot_11 = hints_warmer_hot_11_en -%}
+{%- assign hints_colder_0 = hints_colder_0_en -%}
+{%- assign hints_colder_10 = hints_colder_10_en -%}
+{%- assign hints_colder_11 = hints_colder_11_en -%}
+{%- assign hints_colder_mid_0 = hints_colder_mid_0_en -%}
+{%- assign hints_colder_mid_10 = hints_colder_mid_10_en -%}
+{%- assign hints_colder_mid_11 = hints_colder_mid_11_en -%}
+{%- assign hints_colder_hot_0 = hints_colder_hot_0_en -%}
+{%- assign hints_colder_hot_10 = hints_colder_hot_10_en -%}
+{%- assign hints_colder_hot_11 = hints_colder_hot_11_en -%}
+{%- assign hints_arc_0 = hints_arc_0_en -%}
+{%- assign hints_arc_10 = hints_arc_10_en -%}
+{%- assign hints_arc_11 = hints_arc_11_en -%}
+{%- assign hints_wetter_0 = hints_wetter_0_en -%}
+{%- assign hints_wetter_10 = hints_wetter_10_en -%}
+{%- assign hints_wetter_11 = hints_wetter_11_en -%}
+{%- assign hints_drier_0 = hints_drier_0_en -%}
+{%- assign hints_drier_10 = hints_drier_10_en -%}
+{%- assign hints_drier_11 = hints_drier_11_en -%}
+{%- assign hints_wetter_warmer_0 = hints_wetter_warmer_0_en -%}
+{%- assign hints_wetter_warmer_10 = hints_wetter_warmer_10_en -%}
+{%- assign hints_wetter_warmer_11 = hints_wetter_warmer_11_en -%}
+{%- assign hints_wetter_colder_0 = hints_wetter_colder_0_en -%}
+{%- assign hints_wetter_colder_10 = hints_wetter_colder_10_en -%}
+{%- assign hints_wetter_colder_11 = hints_wetter_colder_11_en -%}
+{%- assign hints_drier_warmer_0 = hints_drier_warmer_0_en -%}
+{%- assign hints_drier_warmer_10 = hints_drier_warmer_10_en -%}
+{%- assign hints_drier_warmer_11 = hints_drier_warmer_11_en -%}
+{%- assign hints_drier_colder_0 = hints_drier_colder_0_en -%}
+{%- assign hints_drier_colder_10 = hints_drier_colder_10_en -%}
+{%- assign hints_drier_colder_11 = hints_drier_colder_11_en -%}
 
+{%- if lang == 'de' -%}
+  {%- if hints_perfect_0_de.size > 1 or hints_perfect_0_de[0] != '' -%}{%- assign hints_perfect_0 = hints_perfect_0_de -%}{%- endif -%}
+  {%- if hints_perfect_10_de.size > 1 or hints_perfect_10_de[0] != '' -%}{%- assign hints_perfect_10 = hints_perfect_10_de -%}{%- endif -%}
+  {%- if hints_perfect_11_de.size > 1 or hints_perfect_11_de[0] != '' -%}{%- assign hints_perfect_11 = hints_perfect_11_de -%}{%- endif -%}
 
+  {%- if hints_warmer_0_de.size > 1 or hints_warmer_0_de[0] != '' -%}{%- assign hints_warmer_0 = hints_warmer_0_de -%}{%- endif -%}
+  {%- if hints_warmer_10_de.size > 1 or hints_warmer_10_de[0] != '' -%}{%- assign hints_warmer_10 = hints_warmer_10_de -%}{%- endif -%}
+  {%- if hints_warmer_11_de.size > 1 or hints_warmer_11_de[0] != '' -%}{%- assign hints_warmer_11 = hints_warmer_11_de -%}{%- endif -%}
 
+  {%- if hints_warmer_cold_0_de.size > 1 or hints_warmer_cold_0_de[0] != '' -%}{%- assign hints_warmer_cold_0 = hints_warmer_cold_0_de -%}{%- endif -%}
+  {%- if hints_warmer_cold_10_de.size > 1 or hints_warmer_cold_10_de[0] != '' -%}{%- assign hints_warmer_cold_10 = hints_warmer_cold_10_de -%}{%- endif -%}
+  {%- if hints_warmer_cold_11_de.size > 1 or hints_warmer_cold_11_de[0] != '' -%}{%- assign hints_warmer_cold_11 = hints_warmer_cold_11_de -%}{%- endif -%}
+
+  {%- if hints_warmer_hot_0_de.size > 1 or hints_warmer_hot_0_de[0] != '' -%}{%- assign hints_warmer_hot_0 = hints_warmer_hot_0_de -%}{%- endif -%}
+  {%- if hints_warmer_hot_10_de.size > 1 or hints_warmer_hot_10_de[0] != '' -%}{%- assign hints_warmer_hot_10 = hints_warmer_hot_10_de -%}{%- endif -%}
+  {%- if hints_warmer_hot_11_de.size > 1 or hints_warmer_hot_11_de[0] != '' -%}{%- assign hints_warmer_hot_11 = hints_warmer_hot_11_de -%}{%- endif -%}
+
+  {%- if hints_colder_0_de.size > 1 or hints_colder_0_de[0] != '' -%}{%- assign hints_colder_0 = hints_colder_0_de -%}{%- endif -%}
+  {%- if hints_colder_10_de.size > 1 or hints_colder_10_de[0] != '' -%}{%- assign hints_colder_10 = hints_colder_10_de -%}{%- endif -%}
+  {%- if hints_colder_11_de.size > 1 or hints_colder_11_de[0] != '' -%}{%- assign hints_colder_11 = hints_colder_11_de -%}{%- endif -%}
+
+  {%- if hints_colder_mid_0_de.size > 1 or hints_colder_mid_0_de[0] != '' -%}{%- assign hints_colder_mid_0 = hints_colder_mid_0_de -%}{%- endif -%}
+  {%- if hints_colder_mid_10_de.size > 1 or hints_colder_mid_10_de[0] != '' -%}{%- assign hints_colder_mid_10 = hints_colder_mid_10_de -%}{%- endif -%}
+  {%- if hints_colder_mid_11_de.size > 1 or hints_colder_mid_11_de[0] != '' -%}{%- assign hints_colder_mid_11 = hints_colder_mid_11_de -%}{%- endif -%}
+
+  {%- if hints_colder_hot_0_de.size > 1 or hints_colder_hot_0_de[0] != '' -%}{%- assign hints_colder_hot_0 = hints_colder_hot_0_de -%}{%- endif -%}
+  {%- if hints_colder_hot_10_de.size > 1 or hints_colder_hot_10_de[0] != '' -%}{%- assign hints_colder_hot_10 = hints_colder_hot_10_de -%}{%- endif -%}
+  {%- if hints_colder_hot_11_de.size > 1 or hints_colder_hot_11_de[0] != '' -%}{%- assign hints_colder_hot_11 = hints_colder_hot_11_de -%}{%- endif -%}
+
+  {%- if hints_arc_0_de.size > 1 or hints_arc_0_de[0] != '' -%}{%- assign hints_arc_0 = hints_arc_0_de -%}{%- endif -%}
+  {%- if hints_arc_10_de.size > 1 or hints_arc_10_de[0] != '' -%}{%- assign hints_arc_10 = hints_arc_10_de -%}{%- endif -%}
+  {%- if hints_arc_11_de.size > 1 or hints_arc_11_de[0] != '' -%}{%- assign hints_arc_11 = hints_arc_11_de -%}{%- endif -%}
+
+  {%- if hints_wetter_0_de.size > 1 or hints_wetter_0_de[0] != '' -%}{%- assign hints_wetter_0 = hints_wetter_0_de -%}{%- endif -%}
+  {%- if hints_wetter_10_de.size > 1 or hints_wetter_10_de[0] != '' -%}{%- assign hints_wetter_10 = hints_wetter_10_de -%}{%- endif -%}
+  {%- if hints_wetter_11_de.size > 1 or hints_wetter_11_de[0] != '' -%}{%- assign hints_wetter_11 = hints_wetter_11_de -%}{%- endif -%}
+
+  {%- if hints_drier_0_de.size > 1 or hints_drier_0_de[0] != '' -%}{%- assign hints_drier_0 = hints_drier_0_de -%}{%- endif -%}
+  {%- if hints_drier_10_de.size > 1 or hints_drier_10_de[0] != '' -%}{%- assign hints_drier_10 = hints_drier_10_de -%}{%- endif -%}
+  {%- if hints_drier_11_de.size > 1 or hints_drier_11_de[0] != '' -%}{%- assign hints_drier_11 = hints_drier_11_de -%}{%- endif -%}
+
+  {%- if hints_wetter_warmer_0_de.size > 1 or hints_wetter_warmer_0_de[0] != '' -%}{%- assign hints_wetter_warmer_0 = hints_wetter_warmer_0_de -%}{%- endif -%}
+  {%- if hints_wetter_warmer_10_de.size > 1 or hints_wetter_warmer_10_de[0] != '' -%}{%- assign hints_wetter_warmer_10 = hints_wetter_warmer_10_de -%}{%- endif -%}
+  {%- if hints_wetter_warmer_11_de.size > 1 or hints_wetter_warmer_11_de[0] != '' -%}{%- assign hints_wetter_warmer_11 = hints_wetter_warmer_11_de -%}{%- endif -%}
+
+  {%- if hints_wetter_colder_0_de.size > 1 or hints_wetter_colder_0_de[0] != '' -%}{%- assign hints_wetter_colder_0 = hints_wetter_colder_0_de -%}{%- endif -%}
+  {%- if hints_wetter_colder_10_de.size > 1 or hints_wetter_colder_10_de[0] != '' -%}{%- assign hints_wetter_colder_10 = hints_wetter_colder_10_de -%}{%- endif -%}
+  {%- if hints_wetter_colder_11_de.size > 1 or hints_wetter_colder_11_de[0] != '' -%}{%- assign hints_wetter_colder_11 = hints_wetter_colder_11_de -%}{%- endif -%}
+
+  {%- if hints_drier_warmer_0_de.size > 1 or hints_drier_warmer_0_de[0] != '' -%}{%- assign hints_drier_warmer_0 = hints_drier_warmer_0_de -%}{%- endif -%}
+  {%- if hints_drier_warmer_10_de.size > 1 or hints_drier_warmer_10_de[0] != '' -%}{%- assign hints_drier_warmer_10 = hints_drier_warmer_10_de -%}{%- endif -%}
+  {%- if hints_drier_warmer_11_de.size > 1 or hints_drier_warmer_11_de[0] != '' -%}{%- assign hints_drier_warmer_11 = hints_drier_warmer_11_de -%}{%- endif -%}
+
+  {%- if hints_drier_colder_0_de.size > 1 or hints_drier_colder_0_de[0] != '' -%}{%- assign hints_drier_colder_0 = hints_drier_colder_0_de -%}{%- endif -%}
+  {%- if hints_drier_colder_10_de.size > 1 or hints_drier_colder_10_de[0] != '' -%}{%- assign hints_drier_colder_10 = hints_drier_colder_10_de -%}{%- endif -%}
+  {%- if hints_drier_colder_11_de.size > 1 or hints_drier_colder_11_de[0] != '' -%}{%- assign hints_drier_colder_11 = hints_drier_colder_11_de -%}{%- endif -%}
+{%- endif -%}
 
 {%- comment %}
-============ WHICH KIND OF NOTHING ============
-'perfect' - the day holds steady - is by far the most common outcome:
-roughly half of all renders, measured over a year of real weather. One
-generic line therefore carries more traffic than everything else put
-together, and it has to serve a -8C morning and a 34C afternoon alike.
-Two of those readings were plainly wrong:
-
-  - it skews late. The forecast window shrinks as the day ends, so a
-    steady evening is the single commonest state of all, and lines like
-    "one outfit covers the whole day" were rendering at 20:00.
-  - at the top of the scale it said "nothing changes today" during a
-    heatwave, which is true and useless.
-
-So the bare key is refined into the variant the day actually is. Each
-falls back to plain 'perfect' when a language has not written it, which
-keeps every existing and future translation working with the one key.
+Note to self:
+Pick today_tip from the correct array based on scenario and sarcasm_level.
+I use local_days modulo array size so the variant stays stable for this day.
 {%- endcomment %}
-{%- comment %}
-is_steady means "the temperature has nothing to say today", whichever
-variant of that we end up naming. Everything downstream tests this rather
-than the scenario string, because the moment 'perfect' could become
-'perfect_evening' or 'theme_xmas', a string comparison silently stopped
-matching and the tip started pairing a nothing-is-happening sentence with a
-rain fragment - exactly the join the original markup existed to prevent.
-{%- endcomment %}
-{%- assign is_steady = false -%}
-{%- if scenario == 'perfect' -%}
-  {%- assign is_steady = true -%}
-  {%- comment %}
-  Candidates in order, first one the language has written wins. A themed
-  day with nothing to advise is the one moment the plugin can just enjoy
-  itself - and it only ever replaces 'perfect', so real advice is never
-  displaced by a joke about Christmas. A theme the language has no line
-  for falls through to the evening / hot / cold variant rather than all
-  the way to plain 'perfect'.
-  {%- endcomment %}
-  {%- assign variant_csv = '' -%}
-  {%- if active_theme != '' -%}
-    {%- assign variant_csv = 'theme_' | append: active_theme -%}
-  {%- endif -%}
-  {%- if local_hour >= 17 -%}
-    {%- assign variant_csv = variant_csv | append: ',perfect_evening' -%}
-  {%- elsif band_rank >= 7 -%}
-    {%- assign variant_csv = variant_csv | append: ',perfect_hot' -%}
-  {%- elsif band_rank <= 2 -%}
-    {%- assign variant_csv = variant_csv | append: ',perfect_cold' -%}
-  {%- endif -%}
-  {%- assign temp_probe_key = 'temp_' | append: sarcasm_level -%}
-  {%- assign probe_lib = texts[temp_probe_key] -%}
-  {%- assign variant_list = variant_csv | split: ',' -%}
-  {%- for perfect_variant in variant_list -%}
-    {%- if probe_lib[perfect_variant] -%}
-      {%- assign scenario = perfect_variant -%}
-      {%- break -%}
+
+{%- if is_error == false and show_future_suggestions == 'on' -%}
+  {%- assign arr = nil -%}
+
+  {%- if sarcasm_level == '0' -%}
+    {%- if scenario == 'perfect' -%}
+      {%- assign arr = hints_perfect_0 -%}
+    {%- elsif scenario == 'arc' -%}
+      {%- assign arr = hints_arc_0 -%}
+    {%- elsif scenario == 'warmer_cold' -%}
+      {%- assign arr = hints_warmer_cold_0 -%}
+    {%- elsif scenario == 'warmer' -%}
+      {%- assign arr = hints_warmer_0 -%}
+    {%- elsif scenario == 'warmer_hot' -%}
+      {%- assign arr = hints_warmer_hot_0 -%}
+    {%- elsif scenario == 'colder' -%}
+      {%- assign arr = hints_colder_0 -%}
+    {%- elsif scenario == 'colder_mid' -%}
+      {%- assign arr = hints_colder_mid_0 -%}
+    {%- elsif scenario == 'colder_hot' -%}
+      {%- assign arr = hints_colder_hot_0 -%}
+    {%- elsif scenario == 'wetter' -%}
+      {%- assign arr = hints_wetter_0 -%}
+    {%- elsif scenario == 'drier' -%}
+      {%- assign arr = hints_drier_0 -%}
+    {%- elsif scenario == 'wetter_warmer' -%}
+      {%- assign arr = hints_wetter_warmer_0 -%}
+    {%- elsif scenario == 'wetter_colder' -%}
+      {%- assign arr = hints_wetter_colder_0 -%}
+    {%- elsif scenario == 'drier_warmer' -%}
+      {%- assign arr = hints_drier_warmer_0 -%}
+    {%- elsif scenario == 'drier_colder' -%}
+      {%- assign arr = hints_drier_colder_0 -%}
     {%- endif -%}
-  {%- endfor -%}
-{%- endif -%}
+  {%- elsif sarcasm_level == '10' -%}
+    {%- if scenario == 'perfect' -%}
+      {%- assign arr = hints_perfect_10 -%}
+    {%- elsif scenario == 'arc' -%}
+      {%- assign arr = hints_arc_10 -%}
+    {%- elsif scenario == 'warmer_cold' -%}
+      {%- assign arr = hints_warmer_cold_10 -%}
+    {%- elsif scenario == 'warmer' -%}
+      {%- assign arr = hints_warmer_10 -%}
+    {%- elsif scenario == 'warmer_hot' -%}
+      {%- assign arr = hints_warmer_hot_10 -%}
+    {%- elsif scenario == 'colder' -%}
+      {%- assign arr = hints_colder_10 -%}
+    {%- elsif scenario == 'colder_mid' -%}
+      {%- assign arr = hints_colder_mid_10 -%}
+    {%- elsif scenario == 'colder_hot' -%}
+      {%- assign arr = hints_colder_hot_10 -%}
+    {%- elsif scenario == 'wetter' -%}
+      {%- assign arr = hints_wetter_10 -%}
+    {%- elsif scenario == 'drier' -%}
+      {%- assign arr = hints_drier_10 -%}
+    {%- elsif scenario == 'wetter_warmer' -%}
+      {%- assign arr = hints_wetter_warmer_10 -%}
+    {%- elsif scenario == 'wetter_colder' -%}
+      {%- assign arr = hints_wetter_colder_10 -%}
+    {%- elsif scenario == 'drier_warmer' -%}
+      {%- assign arr = hints_drier_warmer_10 -%}
+    {%- elsif scenario == 'drier_colder' -%}
+      {%- assign arr = hints_drier_colder_10 -%}
+    {%- endif -%}
+  {%- elsif sarcasm_level == '11' -%}
+    {%- if scenario == 'perfect' -%}
+      {%- assign arr = hints_perfect_11 -%}
+    {%- elsif scenario == 'arc' -%}
+      {%- assign arr = hints_arc_11 -%}
+    {%- elsif scenario == 'warmer_cold' -%}
+      {%- assign arr = hints_warmer_cold_11 -%}
+    {%- elsif scenario == 'warmer' -%}
+      {%- assign arr = hints_warmer_11 -%}
+    {%- elsif scenario == 'warmer_hot' -%}
+      {%- assign arr = hints_warmer_hot_11 -%}
+    {%- elsif scenario == 'colder' -%}
+      {%- assign arr = hints_colder_11 -%}
+    {%- elsif scenario == 'colder_mid' -%}
+      {%- assign arr = hints_colder_mid_11 -%}
+    {%- elsif scenario == 'colder_hot' -%}
+      {%- assign arr = hints_colder_hot_11 -%}
+    {%- elsif scenario == 'wetter' -%}
+      {%- assign arr = hints_wetter_11 -%}
+    {%- elsif scenario == 'drier' -%}
+      {%- assign arr = hints_drier_11 -%}
+    {%- elsif scenario == 'wetter_warmer' -%}
+      {%- assign arr = hints_wetter_warmer_11 -%}
+    {%- elsif scenario == 'wetter_colder' -%}
+      {%- assign arr = hints_wetter_colder_11 -%}
+    {%- elsif scenario == 'drier_warmer' -%}
+      {%- assign arr = hints_drier_warmer_11 -%}
+    {%- elsif scenario == 'drier_colder' -%}
+      {%- assign arr = hints_drier_colder_11 -%}
+    {%- endif -%}
+  {%- endif -%}
 
-{%- comment %}
-================================================================
-BUILD THE HINT
-================================================================
-Lines come from lang/<code>.json. Structure:
-
-  temp_<level>.<scenario>     array of interchangeable lines
-  precip_<level>.<scenario>   standalone form
-  precip_<level>.<scenario>_j joined form, used when a temp clause
-                              already opened the sentence
-
-Tokens a line may carry:
-  {WHEN}   temp clause, first hinge, carries its own preposition
-  {WHEN2}  arc keys only, second hinge, bucket form
-  {WHENP}  precip clause, standalone form only
-  {GARMENT}  / {GARMENTA}  nominative / accusative, from the
-                           CURRENT band so they match the sprite
-
-See docs/TRANSLATING.md for the full contract.
-{%- endcomment %}
-{%- assign temp_clause = '' -%}
-{%- assign precip_clause = '' -%}
-{%- assign today_tip = '' -%}
-
-{%- if is_error == false and show_future_suggestions == 'on' and texts_ok -%}
-
-  {%- assign temp_lib_key = 'temp_' | append: sarcasm_level -%}
-  {%- assign temp_lib = texts[temp_lib_key] -%}
-  {%- assign t_arr = temp_lib[scenario] -%}
-
-  {%- if t_arr -%}
-    {%- assign n = t_arr | size -%}
+  {%- if arr != nil -%}
+    {%- assign n = arr | size -%}
     {%- if n > 0 -%}
       {%- assign idx = local_days | modulo: n -%}
-      {%- assign temp_clause = t_arr[idx] -%}
-      {%- comment %}
-      If the resolver gave us nothing, fall back to the first line
-      in the array that carries no time token.
-      {%- endcomment %}
-      {%- assign need_plain = false -%}
-      {%- if when_temp == '' or when_temp == nil -%}
-        {%- assign need_plain = true -%}
-      {%- endif -%}
-      {%- if is_arc and when_temp2 == '' -%}
-        {%- assign need_plain = true -%}
-      {%- endif -%}
-      {%- if need_plain and temp_clause contains '{WHEN' -%}
-        {%- for line in t_arr -%}
-          {%- unless line contains '{WHEN' -%}
-            {%- assign temp_clause = line -%}
-            {%- break -%}
-          {%- endunless -%}
-        {%- endfor -%}
-      {%- endif -%}
+      {%- assign today_tip = arr[idx] -%}
     {%- endif -%}
   {%- endif -%}
-
-  {%- comment %}
-  Substituted here, while the temperature clause is final and before the
-  precipitation line is chosen, so the length test below measures the
-  sentence that actually renders rather than one still full of tokens.
-  {%- endcomment %}
-  {%- assign temp_clause = temp_clause | replace: '{GARMENT}', garment_n -%}
-  {%- assign temp_clause = temp_clause | replace: '{GARMENTA}', garment_a -%}
-  {%- assign temp_clause = temp_clause | replace: '{WHEN2}', when_temp2 -%}
-  {%- assign temp_clause = temp_clause | replace: '{WHEN}', when_temp -%}
-  {%- assign temp_clause = temp_clause | replace: '  ', ' ' | strip -%}
-
-  {%- comment %}
-  wet_again is optional in a language file. Without it, say the true half -
-  the rain stops - rather than nothing, because no rain clause at all
-  leaves a steady-day line that may promise "no umbrella" mid-shower.
-  {%- endcomment %}
-  {%- if precip_scenario == 'wet_again' -%}
-    {%- assign wa_lib_key = 'precip_' | append: sarcasm_level -%}
-    {%- assign wa_lib = texts[wa_lib_key] -%}
-    {%- unless wa_lib['wet_again'] -%}
-      {%- assign precip_scenario = 'drier' -%}
-    {%- endunless -%}
-  {%- endif -%}
-
-  {%- if precip_scenario != '' -%}
-    {%- comment %}
-    Standalone form when there is no temp hinge, joined fragment
-    when there is. This is what stops 'Nothing comes off, nothing
-    goes on. Take the umbrella.' from ever rendering.
-    {%- endcomment %}
-    {%- if is_steady -%}
-      {%- assign p_key = precip_scenario -%}
-    {%- else -%}
-      {%- assign p_key = precip_scenario | append: '_j' -%}
-    {%- endif -%}
-
-    {%- assign precip_lib_key = 'precip_' | append: sarcasm_level -%}
-    {%- assign precip_lib = texts[precip_lib_key] -%}
-    {%- assign p_arr = precip_lib[p_key] -%}
-
-    {%- if p_arr -%}
-      {%- assign pn = p_arr | size -%}
-      {%- if pn > 0 -%}
-        {%- comment %}
-        ============ FITTING THE PAIR ON THE SCREEN ============
-        On a day with both a temperature hinge and rain, these two
-        sentences render as one tip. Each half is written and reviewed on
-        its own, so nothing stops a long one meeting another long one and
-        overflowing the layout.
-
-        Start at the rotating index, so the pairing still varies day to
-        day and does not cycle in lockstep with the temperature line, then
-        walk forward to the first alternative that fits the space the
-        temperature clause left. Every line in the array says the same
-        thing, so taking a later one costs nothing.
-
-        If none fit, take the shortest and let it be tight rather than
-        dropping the rain warning, which is the part someone acts on.
-        {%- endcomment %}
-        {%- if is_steady -%}
-          {%- comment %} the temp clause is discarded below, so it costs nothing {%- endcomment %}
-          {%- assign room = TIP_BUDGET -%}
-        {%- else -%}
-          {%- assign room = TIP_BUDGET | minus: temp_clause.size | minus: 1 -%}
-        {%- endif -%}
-        {%- assign start_at = local_days | plus: 3 | modulo: pn -%}
-        {%- for probe in (0..11) -%}
-          {%- if probe >= pn -%}{%- break -%}{%- endif -%}
-          {%- assign try_at = start_at | plus: probe | modulo: pn -%}
-          {%- assign candidate = p_arr[try_at] -%}
-          {%- if candidate.size <= room -%}
-            {%- assign precip_clause = candidate -%}
-            {%- break -%}
-          {%- endif -%}
-        {%- endfor -%}
-
-        {%- if precip_clause == '' -%}
-          {%- assign shortest = 9999 -%}
-          {%- for candidate in p_arr -%}
-            {%- if candidate.size < shortest -%}
-              {%- assign shortest = candidate.size -%}
-              {%- assign precip_clause = candidate -%}
-            {%- endif -%}
-          {%- endfor -%}
-        {%- endif -%}
-
-        {%- assign precip_clause = precip_clause | replace: '{WHENP}', when_precip -%}
-        {%- assign precip_clause = precip_clause | replace: '  ', ' ' | strip -%}
-      {%- endif -%}
-    {%- endif -%}
-  {%- endif -%}
-
-  {%- if is_steady and precip_clause != '' -%}
-    {%- assign today_tip = precip_clause -%}
-  {%- elsif precip_clause != '' -%}
-    {%- assign today_tip = temp_clause | append: ' ' | append: precip_clause -%}
-  {%- else -%}
-    {%- assign today_tip = temp_clause -%}
-  {%- endif -%}
-
-  {%- assign today_tip = today_tip | strip -%}
-
-  {%- comment %}
-  ============ SENTENCE CASE ============
-  The time phrases are stored lowercase, because most of the time they land
-  mid-sentence: "the jacket comes off this afternoon". But German fronts time
-  adverbials as a matter of normal word order - "Heute Abend regnet es" is
-  simply how the sentence goes - and 129 German lines do exactly that. Left
-  alone, those render "heute Abend regnet es" with a lowercase opening, which
-  reads as a typo rather than as a style.
-
-  Banning the construction would be fighting the language, so instead the
-  finished tip gets its sentence starts capitalised here. Doing it after
-  substitution rather than before means it is language-agnostic: any future
-  translation that fronts a time phrase is handled without knowing anything
-  about it.
-  {%- endcomment %}
-  {%- comment %}
-  Sentences end in . ! or ? - a German line asking "stimmt's?" before a
-  fronted time phrase rendered "stimmt's? heute Abend ..." when only ". "
-  counted. The mark stays on the sentence it ends; ^^ is just a cut point.
-  {%- endcomment %}
-  {%- assign marked = today_tip | replace: '. ', '.^^' | replace: '! ', '!^^' | replace: '? ', '?^^' -%}
-  {%- assign sentences = marked | split: '^^' -%}
-  {%- assign cased = '' -%}
-  {%- for sentence in sentences -%}
-    {%- assign head = sentence | slice: 0 | upcase -%}
-    {%- assign tail = sentence | slice: 1, 400 -%}
-    {%- if forloop.first -%}
-      {%- assign cased = head | append: tail -%}
-    {%- else -%}
-      {%- assign cased = cased | append: ' ' | append: head | append: tail -%}
-    {%- endif -%}
-  {%- endfor -%}
-  {%- if cased != '' -%}
-    {%- assign today_tip = cased -%}
-  {%- endif -%}
-
 {%- endif -%}
 
+{%- assign active_theme = '' -%}
 
 {%- comment %}
-============ THE PICTURE ============
-Rain and snow are drawn only while they fall. An umbrella on a dry
-morning looked like a broken screen next to words saying the rain starts
-later; the words carry what's coming.
+New Year (Dec 31 and Jan 1)
+Prefix: ny_
 {%- endcomment %}
-{%- assign snow_probe = ',' | append: band | append: ',' -%}
-{%- if weather_slug contains '_snow' -%}
-  {%- unless SNOW_OUTFITS contains snow_probe -%}
-    {%- assign weather_slug = band | append: '_dry' -%}
-  {%- endunless -%}
-{%- endif -%}
+
+{%- if today_md == '12-31' or today_md == '01-01' %}
+  {%- assign active_theme = 'ny' -%}
+{%- endif %}
+
+{%- comment %}
+Groundhog Day (Feb 2)
+Prefix: ghd_
+{%- endcomment %}
+
+{%- if today_md == '02-02' %}
+  {%- assign active_theme = 'ghd' -%}
+{%- endif %}
+
+{%- comment %}
+Pi Day (March 14)
+Prefix: pi_
+{%- endcomment %}
+
+{%- if today_md == '03-14' %}
+  {%- assign active_theme = 'pi' -%}
+{%- endif %}
+
+{%- comment %}
+May the Fourth be with you (May 4)
+Prefix: force_
+{%- endcomment %}
+
+{%- if today_md == '05-04' %}
+  {%- assign active_theme = 'force' -%}
+{%- endif %}
+
+{%- comment %}
+World Bicycle Day (June 03)
+Prefix: bike_
+{%- endcomment %}
+
+{%- if today_md == '06-03' %}
+  {%- assign active_theme = 'bike' -%}
+{%- endif %}
+
+{%- comment %}
+Tour de France (roughly Jul 1 to Jul 23)
+Prefix: tdf_
+Polka dot climber jersey, dots render perfectly in 1 bit
+{%- endcomment %}
+
+{%- if today_md >= '07-01' and today_md <= '07-23' %}
+  {%- assign active_theme = 'tdf' -%}
+{%- endif %}
+
+{%- comment %}
+Oktoberfest (late September to early October)
+Prefix: okt_
+{%- endcomment %}
+
+{%- if today_md >= '09-20' and today_md <= '10-05' %}
+  {%- assign active_theme = 'okt' -%}
+{%- endif %}
+
+{%- comment %}
+Halloween (Oct 31)
+Prefix: spooky_
+{%- endcomment %}
+
+{%- if today_md == '10-31' %}
+  {%- assign active_theme = 'spooky' -%}
+{%- endif %}
+
+{%- comment %}
+Thanksgiving (4th Thursday of November, computed)
+Prefix: thanks_
+weekday_idx: 0 = Sunday ... 4 = Thursday (epoch day 0 was a Thursday)
+4th Thursday always falls between Nov 22 and Nov 28
+{%- endcomment %}
+
+{%- assign weekday_idx = local_days | plus: 4 | modulo: 7 -%}
+{%- if today_md >= '11-22' and today_md <= '11-28' and weekday_idx == 4 %}
+  {%- assign active_theme = 'thanks' -%}
+{%- endif %}
+
+{%- comment %}
+Christmas (Dec 24 and 25)
+Prefix: xmas_
+{%- endcomment %}
+
+{%- comment %}
+Krampusnacht (Dec 5)
+Prefix: krampus_
+{%- endcomment %}
+
+{%- if today_md == '12-05' %}
+  {%- assign active_theme = 'krampus' -%}
+{%- endif %}
+
+{%- comment %}
+Nikolaustag (Dec 6)
+Prefix: nikolo_
+{%- endcomment %}
+
+{%- if today_md == '12-06' %}
+  {%- assign active_theme = 'nikolo' -%}
+{%- endif %}
+  
+{%- if today_md == '12-24' or today_md == '12-25' %}
+  {%- assign active_theme = 'xmas' -%}
+{%- endif %}
+  
+{%- comment %}
+Note to self:
+Pick the final sprite slug.
+By default I use weather_slug.
+If a theme is active and there is no error,
+I switch to "<theme>_<weather_slug>".
+{%- endcomment %}
+{%- comment %}
+Note to self:
+Theme whitelist. A theme only replaces the sprite for slugs I have
+actually drawn, everything else falls back to the base sprite
+instead of a broken image. 'ALL' means the full set exists.
+Slugs are wrapped in commas so the contains check cannot
+accidentally match hot_dry inside very_hot_dry.
+Add slugs as I draw them, e.g. ',freezing_dry,freezing_snow,cold_dry,'
+{%- endcomment %}
+{%- assign theme_whitelist = '' -%}
+{%- case active_theme -%}
+  {%- when 'ny' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'pi' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'force' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'bike' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'okt' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'spooky' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'thanks' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'xmas' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'ghd' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'tdf' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'krampus' -%}
+    {%- assign theme_whitelist = '' -%}
+  {%- when 'nikolo' -%}
+    {%- assign theme_whitelist = '' -%}
+{%- endcase -%}
+
 {%- assign sprite_slug = weather_slug -%}
 {%- if active_theme != '' and is_error == false -%}
   {%- assign slug_probe = ',' | append: weather_slug | append: ',' -%}
@@ -1313,8 +1005,9 @@ later; the words carry what's coming.
 {%- else -%}
   {%- assign sprite_url = sprite_base_url | append: sprite_slug | append: '.png' -%}
   {%- comment %}
-  fallback_sprite_url is always the plain, unthemed sprite. The
-  display markup can use it for an onerror fallback:
+  Note to self:
+  fallback_sprite_url is always the plain, untheme'd sprite.
+  The display markup can use it for an onerror fallback:
   <img src="{{ sprite_url }}" onerror="this.onerror=null;this.src='{{ fallback_sprite_url }}'">
   {%- endcomment %}
   {%- assign fallback_sprite_url = sprite_base_url | append: weather_slug | append: '.png' -%}
