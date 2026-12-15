@@ -268,9 +268,14 @@ from the copies the transitional markup carries.
 {%- assign n = 1 -%}
 {%- if visual_forecast -%}{%- assign n = panel_n -%}{%- endif -%}
 """)
-    err = ERROR["row" if (side or side_one) else "col"]
-    # The 404 drawing fills 84% of its PNG. Leave extra room for wrapped copy.
-    err = err.replace("ERROR_HEIGHT", "80" if view == "full" else "76")
+    # Keep the short headline below the drawing in the compact quadrant.
+    if view == "half_horizontal":
+        err = ERROR["row"]
+    else:
+        height = {"full": "80", "half_vertical": "76", "quadrant": "60"}[view]
+        err = ERROR["col"].replace("ERROR_HEIGHT", height)
+        if view == "quadrant":
+            err = err.replace("error_message", "error_headline")
     a.append("{%- if is_error %}\n" + err + "\n")
     a.append(evening_view(view, v))
 
