@@ -217,6 +217,15 @@ def row_classes(view, v, tag=False):
             outer = "layout layout--col gap--small"
             row = "flex flex--row gap--none"
             words = f"w--[92cqw] {wclass}"
+            if view == "full" and not tag:
+                # The daytime row yields height to wrapped text. Keep the
+                # portrait caps and bring pairs closer together in landscape.
+                width = 33 if k == 2 else col
+                image_width = 33 if k == 2 else img
+                row += " landscape:h--[86cqh] landscape:h--min-[0cqh]"
+                panel += f" landscape:w--[{width}cqw] landscape:h--full landscape:flex--center-y"
+                image = (f"portrait:w--[{img}cqw] portrait:h--max-[{ih}cqh] "
+                         f"landscape:w--[{image_width}cqw] landscape:h--min-[0cqh]")
             if side and case != "bare":
                 srow, swords = (SIDE_ROW_FACT, SIDE_WORDS_FACT) if case == "fact" else (SIDE_ROW, SIDE_WORDS)
                 scol, simg = sizes(srow, k)
@@ -290,15 +299,17 @@ from the copies the transitional markup carries.
     # ---- two or three drawings
     a.append("{%- else %}\n")
     a.append(row_classes(view, v))
+    label_class = "label no-shrink" if view == "full" else "label"
+    words = WORDS.replace('class="content ', 'class="no-shrink content ') if view == "full" else WORDS
     a.append("""<div class="{{ c_outer }}">
   <div class="{{ c_row }}" data-wtw="panels">
     {%- for slug in panel_slug_list %}
     <div class="flex flex--col gap--small {{ c_panel }}">
       <img class="image image--contain image-dither aspect--3/4 {{ c_image }}" src="{{ sprite_base_url }}{{ slug }}.png" {% if slug contains '_sun' %}onerror="this.onerror=null;this.src='{{ sprite_base_url }}{{ slug | remove: '_sun' }}.png'" {% endif %}alt="{{ slug }}">
-      <span class="label text--center mx--1 LABEL{% if forloop.first %} font--bold label--underline{% endif %}">{{ panel_label_list[forloop.index0] }}</span>
+      <span class="TIME_CLASS text--center mx--1 LABEL{% if forloop.first %} font--bold label--underline{% endif %}">{{ panel_label_list[forloop.index0] }}</span>
     </div>
     {%- endfor %}
-  </div>""".replace("LABEL", v["label"]) + WORDS + "\n</div>\n{%- endif %}\n")
+  </div>""".replace("TIME_CLASS", label_class).replace("LABEL", v["label"]) + words + "\n</div>\n{%- endif %}\n")
     a.append(TITLE_BAR)
     return "".join(a)
 

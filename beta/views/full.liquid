@@ -115,19 +115,19 @@ from the copies the transitional markup carries.
 {%- else %}
 {%- if n == 2 -%}
   {%- if w_fact != '' -%}
-    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none' -%}{%- assign c_panel = 'w--[47cqw]' -%}{%- assign c_image = 'w--[51cqw] h--max-[50cqh]' -%}{%- assign c_words = 'w--[92cqw] content--large lg:content--xlarge' -%}
+    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none landscape:h--[86cqh] landscape:h--min-[0cqh]' -%}{%- assign c_panel = 'w--[47cqw] landscape:w--[33cqw] landscape:h--full landscape:flex--center-y' -%}{%- assign c_image = 'portrait:w--[51cqw] portrait:h--max-[50cqh] landscape:w--[33cqw] landscape:h--min-[0cqh]' -%}{%- assign c_words = 'w--[92cqw] content--large lg:content--xlarge' -%}
   {%- elsif has_words -%}
-    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none' -%}{%- assign c_panel = 'w--[47cqw]' -%}{%- assign c_image = 'w--[51cqw] h--max-[66cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
+    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none landscape:h--[86cqh] landscape:h--min-[0cqh]' -%}{%- assign c_panel = 'w--[47cqw] landscape:w--[33cqw] landscape:h--full landscape:flex--center-y' -%}{%- assign c_image = 'portrait:w--[51cqw] portrait:h--max-[66cqh] landscape:w--[33cqw] landscape:h--min-[0cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
   {%- else -%}
-    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none' -%}{%- assign c_panel = 'w--[47cqw]' -%}{%- assign c_image = 'w--[51cqw] h--max-[80cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
+    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none landscape:h--[86cqh] landscape:h--min-[0cqh]' -%}{%- assign c_panel = 'w--[47cqw] landscape:w--[33cqw] landscape:h--full landscape:flex--center-y' -%}{%- assign c_image = 'portrait:w--[51cqw] portrait:h--max-[80cqh] landscape:w--[33cqw] landscape:h--min-[0cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
   {%- endif -%}
 {%- else -%}
   {%- if w_fact != '' -%}
-    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none' -%}{%- assign c_panel = 'w--[31cqw]' -%}{%- assign c_image = 'w--[32cqw] h--max-[50cqh]' -%}{%- assign c_words = 'w--[92cqw] content--large lg:content--xlarge' -%}
+    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none landscape:h--[86cqh] landscape:h--min-[0cqh]' -%}{%- assign c_panel = 'w--[31cqw] landscape:w--[31cqw] landscape:h--full landscape:flex--center-y' -%}{%- assign c_image = 'portrait:w--[32cqw] portrait:h--max-[50cqh] landscape:w--[32cqw] landscape:h--min-[0cqh]' -%}{%- assign c_words = 'w--[92cqw] content--large lg:content--xlarge' -%}
   {%- elsif has_words -%}
-    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none' -%}{%- assign c_panel = 'w--[31cqw]' -%}{%- assign c_image = 'w--[32cqw] h--max-[66cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
+    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none landscape:h--[86cqh] landscape:h--min-[0cqh]' -%}{%- assign c_panel = 'w--[31cqw] landscape:w--[31cqw] landscape:h--full landscape:flex--center-y' -%}{%- assign c_image = 'portrait:w--[32cqw] portrait:h--max-[66cqh] landscape:w--[32cqw] landscape:h--min-[0cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
   {%- else -%}
-    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none' -%}{%- assign c_panel = 'w--[31cqw]' -%}{%- assign c_image = 'w--[32cqw] h--max-[80cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
+    {%- assign c_outer = 'layout layout--col gap--small' -%}{%- assign c_row = 'flex flex--row gap--none landscape:h--[86cqh] landscape:h--min-[0cqh]' -%}{%- assign c_panel = 'w--[31cqw] landscape:w--[31cqw] landscape:h--full landscape:flex--center-y' -%}{%- assign c_image = 'portrait:w--[32cqw] portrait:h--max-[80cqh] landscape:w--[32cqw] landscape:h--min-[0cqh]' -%}{%- assign c_words = 'w--[92cqw] content--xlarge lg:content--xxlarge' -%}
   {%- endif -%}
 {%- endif -%}
 <div class="{{ c_outer }}">
@@ -135,12 +135,12 @@ from the copies the transitional markup carries.
     {%- for slug in panel_slug_list %}
     <div class="flex flex--col gap--small {{ c_panel }}">
       <img class="image image--contain image-dither aspect--3/4 {{ c_image }}" src="{{ sprite_base_url }}{{ slug }}.png" {% if slug contains '_sun' %}onerror="this.onerror=null;this.src='{{ sprite_base_url }}{{ slug | remove: '_sun' }}.png'" {% endif %}alt="{{ slug }}">
-      <span class="label text--center mx--1 lg:label--xlarge{% if forloop.first %} font--bold label--underline{% endif %}">{{ panel_label_list[forloop.index0] }}</span>
+      <span class="label no-shrink text--center mx--1 lg:label--xlarge{% if forloop.first %} font--bold label--underline{% endif %}">{{ panel_label_list[forloop.index0] }}</span>
     </div>
     {%- endfor %}
   </div>
   {%- if has_words %}
-  <div class="content content--center text--center {{ c_words }}" data-wtw="words">
+  <div class="no-shrink content content--center text--center {{ c_words }}" data-wtw="words">
     {%- if w_fact != '' %}<p class="font--bold">{{ w_fact }}</p>{%- endif %}
     {%- if w_flavour != '' %}<p>{{ w_flavour }}</p>{%- endif %}
   </div>
