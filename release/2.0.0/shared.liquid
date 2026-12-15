@@ -123,12 +123,8 @@ prototypes/; the comments explaining it are there. Don't edit by hand.
         {%- assign error_message = 'No location set. Open this plugin’s settings and choose one.' -%}
         {%- assign error_headline = 'No location set' -%}
       {%- else -%}
-        {%- if error_key == 'error_current' -%}
-          {%- assign error_message = 'Unable to retrieve weather data. Please try again later.' -%}
-        {%- else -%}
-          {%- assign error_message = 'Unable to load forecast data. Please try again later.' -%}
-        {%- endif -%}
-        {%- assign error_headline = 'Could not read weather data' -%}
+        {%- assign error_message = 'Weather data couldn’t be loaded. We’ll try again at the next refresh.' -%}
+        {%- assign error_headline = 'No weather data. We’ll retry at the next refresh.' -%}
       {%- endif -%}
     {%- endif -%}
   {%- endif -%}

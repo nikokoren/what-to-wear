@@ -6,9 +6,9 @@
     "schema": 1
   },
   "ui": {
-    "error_current": "Unable to retrieve weather data. Please try again later.",
-    "error_hourly": "Unable to load forecast data. Please try again later.",
-    "error_short": "Could not read weather data",
+    "error_current": "Weather data couldn’t be loaded. We’ll try again at the next refresh.",
+    "error_hourly": "Weather data couldn’t be loaded. We’ll try again at the next refresh.",
+    "error_short": "No weather data. We’ll retry at the next refresh.",
     "error_location": "No location set. Open this plugin’s settings and choose one.",
     "error_location_short": "No location set"
   },

@@ -38,9 +38,9 @@ LANGS = ["en", "de"]
 # Strings that live outside the capture blocks but are still translator-owned.
 UI = {
     "en": {
-        "error_current": "Unable to retrieve weather data. Please try again later.",
-        "error_hourly": "Unable to load forecast data. Please try again later.",
-        "error_short": "Could not read weather data",
+        "error_current": "Weather data couldn’t be loaded. We’ll try again at the next refresh.",
+        "error_hourly": "Weather data couldn’t be loaded. We’ll try again at the next refresh.",
+        "error_short": "No weather data. We’ll retry at the next refresh.",
     },
     "de": {
         "error_current": "Wetterdaten konnten nicht geladen werden. Wir versuchen es bei der nächsten Aktualisierung erneut.",
