@@ -1,0 +1,1355 @@
+{
+  "$schema": "../lang/schema.json",
+  "meta": {
+    "code": "de",
+    "name": "Deutsch",
+    "schema": 1
+  },
+  "ui": {
+    "error_current": "Wetterdaten konnten nicht abgerufen werden. Bitte versuche es später erneut.",
+    "error_hourly": "Wettervorhersage konnte nicht geladen werden. Bitte versuche es später erneut.",
+    "error_short": "Wetterdaten konnten nicht gelesen werden",
+    "error_location": "Kein Ort eingestellt. Öffne die Einstellungen und wähle einen aus.",
+    "error_location_short": "Kein Ort eingestellt"
+  },
+  "garments": {
+    "n": [
+      "Der Schal",
+      "Die Winterjacke",
+      "Die Jacke",
+      "Der Hoodie",
+      "Der Pulli"
+    ],
+    "a": [
+      "den Schal",
+      "die Winterjacke",
+      "die Jacke",
+      "den Hoodie",
+      "den Pulli"
+    ]
+  },
+  "buckets": [
+    "heute Vormittag",
+    "gegen Mittag",
+    "heute Nachmittag",
+    "heute Abend",
+    "heute Nacht"
+  ],
+  "relative": [
+    "in einer Stunde",
+    "in zwei Stunden",
+    "in drei Stunden"
+  ],
+  "temp_0": {
+    "perfect": [
+      "Das Wetter bleibt, wie es ist. Nimm nichts extra mit.",
+      "Heute passt alles so. Du kannst die Hände frei lassen.",
+      "Heute bleibt alles an. Was du anhast, reicht den ganzen Tag.",
+      "So wie du dastehst, bist du richtig angezogen. Los geht's.",
+      "Nichts ändert sich heute. Du musst nichts tragen und nichts überlegen.",
+      "Ein ruhiger Wettertag. Einpacken musst du heute nichts.",
+      "Gleichbleibendes Wetter heute. Deine Sachen passen von früh bis spät.",
+      "Du brauchst heute keine zweite Schicht. Geh einfach so los.",
+      "Keine Überraschung im Wetter. Dein Outfit stimmt so, wie es ist.",
+      "Alles bleibt ruhig. Du kannst losgehen, ohne nochmal nachzudenken.",
+      "Wettermäßig passiert heute nichts Besonderes. Deine Schichten bleiben alle dran.",
+      "Draußen ändert sich nichts. Was du anhast, trägt dich durch den Tag.",
+      "Ein gleichmäßiger Tag. Kein Umziehen, kein Nachlegen, kein Überlegen.",
+      "Deine Schichten bleiben heute genau da, wo sie sind.",
+      "Kein Wetterwechsel heute. Du bist so angezogen genau richtig.",
+      "So bleibt es den ganzen Tag. Du musst nichts nachlegen.",
+      "Nichts kommt dazu, nichts muss runter. Ein unkomplizierter Wettertag.",
+      "Ruhiges Wetter ohne Überraschungen. Du kannst dich auf dein Outfit verlassen.",
+      "Das Thermometer hält still. Umplanen musst du heute nichts.",
+      "Einfach losgehen. Am Wetter ändert sich heute nichts mehr.",
+      "Angezogen bist du richtig. Mehr braucht es heute nicht.",
+      "Kein Grund zum Umziehen. Es bleibt heute bei diesem Wetter.",
+      "Stabiles Wetter heute. Deine Kleidung passt ohne Änderung.",
+      "Heute gibt's nichts zu entscheiden. Geh los, wie du bist.",
+      "Ein bequemer Wettertag. Du musst weder etwas ausziehen noch etwas nachlegen.",
+      "Du bist für draußen gut angezogen. Mehr ist heute nicht nötig.",
+      "Nichts Neues am Himmel. Deine Sachen bleiben, wie sie sind.",
+      "Es bleibt bei dem, was du gerade trägst. Ganz ohne Nachbessern.",
+      "Ganz normales Wetter, von vorn bis hinten. Kein Grund für Extras.",
+      "Dein Tag braucht kein Ersatzoutfit. Das Wetter bleibt gleichmäßig."
+    ],
+    "arc_colder": [
+      "{GARMENT} kommt {WHEN} runter. {WHEN2} reicht das nicht. Nimm eine Schicht extra.",
+      "{WHEN} wärmer, {WHEN2} kälter als jetzt. Pack noch eine Schicht ein.",
+      "{WHEN} geht die Schicht runter, {WHEN2} wieder drauf. Dann fehlt dir noch eine.",
+      "Der Tag endet kälter, als er anfängt. Nimm eine Schicht mehr mit als sonst.",
+      "Erst wärmer, dann kälter als jetzt. Nimm eine zusätzliche Schicht mit.",
+      "{WHEN} darfst du was ausziehen. {WHEN2} brauchst du alles wieder und eine Schicht mehr."
+    ],
+    "arc_level": [
+      "{WHEN} kannst du {GARMENTA} ausziehen. {WHEN2} brauchst du die Schicht wieder.",
+      "Die Schicht geht {WHEN} runter und {WHEN2} wieder drauf. Leg sie nicht weg.",
+      "Behalt {GARMENTA} in Reichweite. {WHEN} zu warm, {WHEN2} wieder genau richtig.",
+      "Zwischendurch ist es wärmer, danach wieder wie jetzt. Behalt die Schicht bei dir.",
+      "{WHEN2} ist es wieder so kühl wie jetzt. Nimm {GARMENTA} also mit.",
+      "{WHEN} kannst du eine Schicht ablegen. {WHEN2} kommt sie zurück. Nicht liegen lassen."
+    ],
+    "arc_warmer": [
+      "{GARMENT} darf {WHEN} runter und bleibt unten. Es bleibt warm bis zum Schluss.",
+      "{WHEN} brauchst du {GARMENTA} nicht mehr. Der Abend bleibt warm genug.",
+      "Zieh {GARMENTA} {WHEN} aus. Danach brauchst du keine Schicht mehr.",
+      "Der Tag endet wärmer, als er anfängt. Was runterkommt, muss nicht wieder drauf.",
+      "Einmal ausgezogen, bleibt die Schicht unten. Kälter als jetzt ist es heute nicht mehr.",
+      "{WHEN} kommt die Schicht runter. {WHEN2} kühlt es etwas ab, aber nicht genug dafür."
+    ],
+    "w_scarf": [
+      "Der Schal kann {WHEN} ab. Mütze und Jacke bleiben, wo sie sind.",
+      "{WHEN} nimmst du den Schal ab. Steck ihn in die Tasche.",
+      "Nur der Schal kommt weg. Der Rest bleibt den ganzen Tag an.",
+      "Den Schal hast du {WHEN} zu viel. Er passt in jede Tasche.",
+      "Am Hals ist es {WHEN} zu warm. Der Schal darf runter.",
+      "Der Schal kommt {WHEN} runter. Alles andere bleibt an."
+    ],
+    "w_coat": [
+      "Die Winterjacke kommt {WHEN} runter. Für so viel Jacke brauchst du Platz.",
+      "Die dicke Jacke ist {WHEN} zu viel. Sie passt in keine Tasche.",
+      "Irgendwann fliegt die dicke Jacke runter. Dann ist ein Arm belegt.",
+      "Trag die Winterjacke {WHEN} im Arm oder nimm einen Rucksack mit.",
+      "Die Winterjacke ist {WHEN} zu warm. Zieh sie aus, bevor du schwitzt.",
+      "Die dicke Jacke brauchst du {WHEN} nicht mehr. Mach vorher Platz im Rucksack.",
+      "Irgendwann brauchst du die Winterjacke nicht mehr. Sie füllt jeden Rucksack.",
+      "Die Daunenjacke muss {WHEN} runter. Zusammengefaltet passt sie kaum irgendwo hin.",
+      "Ohne dicke Jacke geht es {WHEN} besser. Nimm einen Rucksack mit.",
+      "Pack einen Rucksack ein. Die Winterjacke muss {WHEN} irgendwo hinein.",
+      "So eine dicke Jacke im Arm stört. Plan {WHEN} Platz dafür ein.",
+      "Mach im Rucksack Platz frei. {WHEN} kommt die Winterjacke dazu."
+    ],
+    "w_jacket": [
+      "Die Jacke kannst du {WHEN} ausziehen. Danach trägst du sie über dem Arm.",
+      "{WHEN} ist die Jacke zu warm. Zieh sie aus und nimm sie mit.",
+      "Mit Jacke ist es {WHEN} zu warm. Ohne Tasche trägst du sie in der Hand.",
+      "Die Jacke hast du nicht den ganzen Tag an. Plan einen Platz dafür ein.",
+      "{WHEN} landet die Jacke im Rucksack. Klein gefaltet passt sie gut rein.",
+      "Nimm eine Tasche mit. Die Jacke muss {WHEN} irgendwo hin.",
+      "{WHEN} musst du die Jacke ausziehen. Ohne Rucksack trägst du sie herum.",
+      "Ohne Jacke ist es {WHEN} angenehmer. Binde sie dir um die Hüfte.",
+      "Zieh die Jacke {WHEN} aus, bevor dir zu warm wird.",
+      "Eine leichte Jacke passt zusammengerollt in jede Tasche. {WHEN} braucht sie einen Platz.",
+      "Später trägst du die Jacke im Arm. Ein Beutel macht das leichter.",
+      "Plan einen Platz für die Jacke ein. {WHEN} kommt sie runter."
+    ],
+    "w_hoodie": [
+      "Der Hoodie kommt {WHEN} runter. Um die Hüfte gebunden ist er gut verstaut.",
+      "Den Hoodie ziehst du {WHEN} aus. Zusammengerollt passt er in jede Tasche.",
+      "Zieh den Hoodie {WHEN} aus, bevor dir zu warm ist.",
+      "Der Hoodie bleibt nicht den ganzen Tag an. Ein Rucksack nimmt ihn auf.",
+      "{WHEN} brauchst du den Hoodie nicht mehr. Häng ihn dir über die Schulter.",
+      "{WHEN} ist dir der Hoodie zu warm. Plan einen Platz dafür ein."
+    ],
+    "w_sweatshirt": [
+      "Das Sweatshirt kommt {WHEN} runter. Darunter reicht ein T-Shirt völlig.",
+      "Zieh ein T-Shirt drunter. Das Sweatshirt kommt {WHEN} sowieso runter.",
+      "{WHEN} reicht das T-Shirt allein. Das Sweatshirt trägst du dann im Arm.",
+      "Das Sweatshirt bleibt nicht lange an. Denk an eine Tasche dafür.",
+      "Ohne Sweatshirt ist es {WHEN} angenehmer. Binde es dir um die Hüfte.",
+      "{WHEN} genügt ein T-Shirt. Roll das Sweatshirt zusammen und nimm es mit.",
+      "{WHEN} kommt der Pulli runter. Um die Hüfte gebunden ist er verstaut.",
+      "Unter dem Sweatshirt reicht {WHEN} das T-Shirt. Nimm eine Tasche mit.",
+      "Der Pulli hat {WHEN} Feierabend. Danach trägst du ihn im Arm.",
+      "Zieh den Pulli {WHEN} aus, bevor du ins Schwitzen kommst.",
+      "Warm genug ohne Sweatshirt {WHEN}. Roll es zusammen und pack es weg.",
+      "Einen Platz für den Pulli brauchst du heute. Denk vorher daran."
+    ],
+    "w_water": [
+      "Nimm eine Flasche Wasser mit. Trink {WHEN} regelmäßig.",
+      "Ausziehen hilft {WHEN} nicht mehr. Trink viel und bleib im Schatten.",
+      "Wasserflasche einpacken. Weniger anziehen geht heute nicht mehr.",
+      "Trink über den Tag verteilt viel Wasser. Schatten hilft mehr als alles andere.",
+      "Such dir {WHEN} einen schattigen Platz. Und trink genug.",
+      "Die Hitze legt {WHEN} zu. Nimm Wasser mit und geh langsam.",
+      "Es geht {WHEN} noch weiter nach oben. Trink früher als sonst.",
+      "Pack eine Wasserflasche ein und füll sie unterwegs wieder auf.",
+      "Bleib {WHEN} im Schatten, wenn du kannst. Und trink regelmäßig.",
+      "Mehr ausziehen geht nicht. Wasser und Schatten sind jetzt deine Mittel.",
+      "Heißer als jetzt, und Kleidung hilft dabei nicht. Trink genug.",
+      "Geh langsam und such dir kühle Plätze. Wasser gehört in die Tasche."
+    ],
+    "c_scarf": [
+      "Pack einen Schal ein. Die Jacke allein lässt den Hals frei.",
+      "{WHEN} zieht es am Hals. Ein Schal hilft dagegen.",
+      "Am Hals fehlt sonst die letzte Schicht. Häng dir einen Schal um.",
+      "Ein Schal passt in jede Jackentasche. {WHEN} bist du froh darüber.",
+      "{WHEN} reicht der Kragen nicht mehr. Nimm einen Schal mit.",
+      "Denk an den Schal. Um den Hals macht er den größten Unterschied."
+    ],
+    "c_coat": [
+      "Die leichte Jacke reicht {WHEN} nicht. Nimm die dicke Winterjacke mit.",
+      "Zieh gleich die Winterjacke an. {WHEN} reicht die dünne nicht mehr.",
+      "Später reicht die dünne Jacke nicht mehr. Nimm gleich die dicke.",
+      "{WHEN} geht es Richtung Frost. Nimm die Winterjacke mit.",
+      "Häng dir die Winterjacke über den Arm. {WHEN} ziehst du sie an.",
+      "Die dünne Jacke hält {WHEN} nicht mehr mit. Die dicke muss mit."
+    ],
+    "c_jacket": [
+      "Ein Hoodie reicht {WHEN} nicht. Nimm eine richtige Jacke mit.",
+      "Eine Jacke gehört heute mit. {WHEN} ist der Hoodie zu dünn.",
+      "Kapuze allein hält die Kälte nicht ab. Nimm eine Jacke mit.",
+      "{WHEN} kühlt es auf Jackenwetter ab. Denk an eine Jacke.",
+      "Mit Hoodie allein ist es {WHEN} zu frisch. Nimm eine Jacke mit.",
+      "Leg eine Jacke bereit. Später braucht es mehr als den Hoodie."
+    ],
+    "c_hoodie": [
+      "Nimm einen Hoodie mit. Kurze Ärmel reichen {WHEN} nicht mehr.",
+      "{WHEN} kühlt es ab. Ein Hoodie im Rucksack reicht völlig.",
+      "Ein Hoodie im Gepäck kostet nichts und hilft später.",
+      "Greif im Flur nach dem Hoodie. {WHEN} ist er genau richtig.",
+      "Das T-Shirt allein reicht {WHEN} nicht mehr. Hoodie drüber, fertig.",
+      "Pack den Hoodie ein. Später willst du ihn anhaben."
+    ],
+    "c_sweatshirt": [
+      "Nackte Arme reichen {WHEN} nicht mehr. Pack ein Sweatshirt ein.",
+      "{WHEN} fehlt etwas über den Armen. Ein Sweatshirt reicht schon.",
+      "Ein Sweatshirt über dem Arm stört nicht und hilft dir {WHEN}.",
+      "Leg ein Sweatshirt bereit. Später sind kurze Ärmel zu wenig.",
+      "An den Armen ist es {WHEN} zu kühl. Nimm ein Sweatshirt mit.",
+      "Ohne Ärmel ist es später zu kühl. Ein Sweatshirt genügt.",
+      "Steck ein Sweatshirt in die Tasche. {WHEN} willst du es anhaben.",
+      "Kurze Ärmel reichen {WHEN} nicht mehr. Nimm ein Sweatshirt mit.",
+      "Denk an ein Sweatshirt. Später sind die Arme sonst kalt.",
+      "Ein Pulli im Rucksack kostet dich nichts. {WHEN} brauchst du ihn.",
+      "Zieh los mit einem Sweatshirt im Gepäck. Am Abend hilft es dir.",
+      "Später brauchst du etwas über den Armen. Ein Sweatshirt reicht dafür."
+    ],
+    "c_relief": [
+      "Die größte Hitze ist {WHEN} vorbei. Eine Schicht mehr brauchst du nicht.",
+      "Die Hitze lässt {WHEN} nach. Warm bleibt es trotzdem.",
+      "Angenehmer als jetzt, aber immer noch warm. Du brauchst nichts extra.",
+      "Zieh einfach so los. {WHEN} ist es schon angenehmer.",
+      "Die Spitze der Hitze ist heute schon durch. Umziehen musst du dich nicht.",
+      "Es bleibt warm, nur nicht mehr so heiß. Ohne Zusatzschicht.",
+      "Das Schlimmste der Hitze liegt hinter dir. Zusätzliche Schichten braucht es keine.",
+      "Aus sehr heiß wird angenehm warm. An den Schichten ändert das nichts.",
+      "{WHEN} atmet es sich leichter. Anziehen musst du deswegen nichts.",
+      "Der heißeste Teil ist vorbei. Leicht angezogen bist du weiter richtig.",
+      "{WHEN} lässt die Hitze nach. Für eine lange Hose reicht das nicht.",
+      "Erträglicher wird es, warm bleibt es. Eine Schicht extra braucht es nicht.",
+      "Die Luft wird {WHEN} milder. Für Ärmel reicht die Abkühlung nicht.",
+      "Ein bisschen weniger Hitze, mehr passiert nicht. Deine Schichten bleiben unverändert.",
+      "Es kühlt ab, aber nur von heiß auf warm. Schichten brauchst du keine.",
+      "Trink trotzdem genug. Die Hitze geht zurück, verschwindet aber nicht.",
+      "Die schlimmste Hitze ist {WHEN} vorbei. Umziehen lohnt sich nicht.",
+      "Kühler, ja, aber nicht kühl. Eine Jacke bleibt heute zu Hause."
+    ],
+    "perfect_evening": [
+      "Der Rest des Tages bleibt so. Du brauchst nichts mehr.",
+      "Für den Abend passt genau das, was du anhast.",
+      "Viel Tag ist nicht mehr übrig. Dein Outfit reicht dafür.",
+      "Bis nach Hause bleibt es so. Zieh nichts extra an.",
+      "Der Abend bleibt ruhig. Du kommst so durch, wie du bist.",
+      "Abends ändert sich nichts mehr. Deine Sachen passen bis zum Schluss.",
+      "Was jetzt noch kommt, ist mehr vom Gleichen. Alles passt so.",
+      "Nur noch ein Stück Tag. Dafür brauchst du keine Schicht extra.",
+      "Bis zum Abend bleibt das Wetter gleich. Geh einfach so los.",
+      "Kein Wechsel mehr heute. Du bist für den Abend richtig angezogen.",
+      "Der Abend bringt nichts Neues. So bist du gut dabei.",
+      "Für die letzten Stunden draußen passt das, was du trägst.",
+      "So wie jetzt bleibt es auch nachher. Nichts mehr zu tun.",
+      "Nach Hause kommst du ohne Extras. Am Wetter passiert nichts mehr.",
+      "Heute kommt nichts mehr nach. Zieh dich nicht extra um.",
+      "Von jetzt an bleibt alles gleich. Es fehlt dir nichts.",
+      "Der Tagesrest ist unkompliziert. Nachlegen musst du nichts mehr.",
+      "Draußen bleibt es so wie jetzt. Der Abend macht keine Ausnahme."
+    ],
+    "perfect_hot": [
+      "Heiß bleibt es heute durchgehend. Trink früh und trink viel.",
+      "Heiß von morgens bis abends. Such dir immer wieder Schatten.",
+      "Weniger anziehen geht nicht mehr. Wasser und Schatten helfen dir heute.",
+      "Füll dir eine Flasche Wasser ab und nimm sie mit.",
+      "Kleidung kann gegen diese Hitze nichts mehr ausrichten. Trinken schon.",
+      "Bei der Hitze zählt vor allem Trinken. Geh es ruhig an.",
+      "Durchgehend heiß heute. Plan kleine Pausen im Schatten ein.",
+      "Im Schatten ist es deutlich angenehmer. Geh von Schatten zu Schatten.",
+      "Die Sonne drückt den ganzen Tag. Trink, bevor du Durst hast.",
+      "Geh langsam und bleib oft stehen. Wasser gehört heute immer dazu.",
+      "So heiß bleibt es bis zum Abend. Denk ans Trinken.",
+      "Umziehen bringt heute nichts mehr. Setz auf Schatten und volle Flaschen."
+    ],
+    "perfect_cold": [
+      "Kalt bleibt es den ganzen Tag. Zieh alles an und lass es an.",
+      "Die Kälte hält durch. Was du anhast, ist genau richtig.",
+      "Wärmer wird es heute nicht. Mütze und Schal bleiben oben.",
+      "Frostig von früh bis spät. Zieh die Handschuhe gleich mit an.",
+      "Kalt, und das bleibt so. Deine warme Jacke behältst du an.",
+      "Mütze auf, Reißverschluss zu. Daran ändert sich heute nichts mehr.",
+      "Nichts wird heute milder. Die warmen Sachen bleiben, wo sie sind.",
+      "Dauerfrost heute. Die dicke Jacke ist von früh an richtig.",
+      "Bleib gut eingepackt. An der Kälte ändert sich heute nichts.",
+      "Kalte Luft, den ganzen Tag über. Zieh dich einmal richtig an.",
+      "Die Kälte bleibt gleichmäßig. Umziehen musst du heute nicht.",
+      "Ohne Mütze wird es ungemütlich. Setz sie gleich auf."
+    ],
+    "theme_ny": [
+      "Fürs Feuerwerk musst du dich nicht umziehen. Das Wetter bleibt gleichmäßig.",
+      "Silvester ohne Wetterwechsel. Draußen stehen hält sich heute gut aus.",
+      "Ruhiges Wetter zum Jahreswechsel. Du musst nichts extra einpacken.",
+      "Das alte Jahr macht keinen Ärger mehr. Deine Sachen passen so."
+    ],
+    "theme_ghd": [
+      "Heute wie gestern, morgen genauso. Du kannst dich darauf verlassen.",
+      "Murmeltiertag: Das Wetter wiederholt sich einfach. Dein Outfit darf das auch.",
+      "Nichts ändert sich, den ganzen Tag lang. Passend zum Murmeltiertag.",
+      "Ein Tag wie der davor. Du brauchst genau dieselben Sachen."
+    ],
+    "theme_pi": [
+      "Pi-Tag heute. Das Wetter läuft so gleichmäßig weiter wie die Zahl.",
+      "Kreisrund und gleichbleibend: Draußen ändert sich heute nichts. Geh so los.",
+      "Zum Pi-Tag passt dieses Wetter: Es hört nicht auf, gleich zu bleiben.",
+      "Ein Stück Kuchen zum Pi-Tag, und draußen bleibt alles beim Alten."
+    ],
+    "theme_force": [
+      "Möge das Wetter mit dir sein. Heute bleibt alles ruhig.",
+      "Star-Wars-Tag, und das Wetter hält sich zurück. Du brauchst nichts extra.",
+      "Auch ein Jedi kommt heute ohne Extraschicht aus. Alles bleibt ruhig.",
+      "Der vierte Mai ohne Wetterüberraschung. Du bist richtig angezogen."
+    ],
+    "theme_bike": [
+      "Guter Tag fürs Rad. Das Wetter bleibt von früh bis spät gleich.",
+      "Auf dem Rad brauchst du heute nichts Zusätzliches. Es bleibt gleichmäßig.",
+      "Weltfahrradtag, und das Wetter spielt mit. Einmal anziehen reicht.",
+      "Fahrradwetter ohne Wechsel. Am Lenker hast du beide Hände frei."
+    ],
+    "theme_tdf": [
+      "Tour-Wetter heute. Gleichmäßig von der ersten bis zur letzten Etappe.",
+      "Wie eine flache Etappe: Nichts steigt, nichts fällt, nichts kommt dazu.",
+      "Die Tour läuft, und das Wetter fährt einfach mit. Nichts ändert sich.",
+      "Heute gibt es keine Bergwertung. Das Wetter bleibt auf einer Höhe."
+    ],
+    "theme_okt": [
+      "Oktoberfest heute. Am Wetter ändert sich nichts, an der Musik schon.",
+      "Fürs Festzelt brauchst du nichts Zusätzliches. Das Wetter bleibt gleichmäßig.",
+      "Ein ruhiger Wiesntag. Dein Outfit bleibt, wie es ist.",
+      "Zum Oktoberfest hält das Wetter still. Einpacken kannst du dir sparen."
+    ],
+    "theme_spooky": [
+      "Halloween ohne Wetterschreck. Dein Kostüm hält den ganzen Abend durch.",
+      "Für die Runde von Tür zu Tür bleibt das Wetter ruhig.",
+      "Gespenstisch ruhig heute. Kein Wetterwechsel, nur viele Kostüme.",
+      "Unterm Kostüm bleibt alles, wie es ist. Das Wetter auch."
+    ],
+    "theme_thanks": [
+      "In Amerika gibt's heute Truthahn. Bei dir bleibt das Wetter ruhig.",
+      "Thanksgiving feiern andere. Dein Tag braucht keine Extraschicht.",
+      "Ein guter Tag zum Sattessen. Draußen bleibt alles beim Gleichen.",
+      "Erntedank mit Truthahn kennst du aus dem Fernsehen. Heute ändert sich nichts."
+    ],
+    "theme_krampus": [
+      "Krampusnacht heute. Für den Lauf passt das, was du anhast.",
+      "Draußen bleibt es, wie es ist. Beim Krampuslauf musst du dich nicht umziehen.",
+      "Heute klappern die Glocken und die Ruten. Das Wetter bleibt ruhig.",
+      "Vom Straßenrand aus schaust du zu. Am Wetter ändert sich nichts."
+    ],
+    "theme_nikolo": [
+      "Nikolaustag heute. Am Wetter ändert sich nichts, du bist richtig angezogen.",
+      "Heute kommt der Nikolaus. Das Wetter bleibt so, wie es ist.",
+      "Mandarinen, Nüsse und ein Wetter, das sich nicht rührt.",
+      "Was heute in den Schuhen landet, ist die eigentliche Neuigkeit. Draußen passiert nichts."
+    ],
+    "theme_xmas": [
+      "Am Weihnachtstag bleibt das Wetter ruhig. Du brauchst nichts nachzulegen.",
+      "Für den Weg zur Kirche oder zu Oma passt dein Outfit.",
+      "Heute geht es um anderes als ums Wetter. Das bleibt ohnehin gleich.",
+      "Heiligabend bleibt draußen ruhig. Einpacken brauchst du nichts."
+    ]
+  },
+  "precip_0": {
+    "wetter_maybe": [
+      "Vielleicht regnet es {WHENP}. Ein Schirm kostet dich wenig Platz.",
+      "{WHENP} kann Regen dazukommen. Nimm den Schirm sicherheitshalber mit.",
+      "Regen ist möglich, sicher ist er nicht. Der Schirm passt trotzdem rein.",
+      "Schirm einpacken schadet nie. {WHENP} kann es tröpfeln.",
+      "Es kann regnen, muss aber nicht. Mit Schirm bist du auf der sicheren Seite.",
+      "Ein kleiner Schirm reicht heute. Regen ist durchaus möglich.",
+      "{WHENP} tröpfelt es vielleicht. Der Schirm passt in jeden Rucksack.",
+      "Sicher ist der Regen nicht, möglich schon. Nimm den Schirm mit.",
+      "Ob es wirklich regnet, weiß keiner genau. Schirm einstecken hilft.",
+      "Ein Schirm wiegt wenig und hilft dir {WHENP} vielleicht sehr.",
+      "Steck den Schirm ein. Regnen kann es {WHENP} durchaus.",
+      "Ein paar Tropfen sind möglich. Der Schirm darf trotzdem mit."
+    ],
+    "wetter_maybe_j": [
+      "Dazu kann es regnen. Nimm den Schirm lieber mit.",
+      "Und Regen ist möglich, also Schirm einpacken.",
+      "Regen ist nicht ausgeschlossen. Der Schirm passt in die Tasche.",
+      "Dazu vielleicht ein bisschen Regen. Ein Schirm schadet nicht.",
+      "Und es könnte tröpfeln. Schirm einstecken, dann passt das.",
+      "Außerdem kann Regen dazukommen. Der Schirm gehört in die Tasche.",
+      "Dazu ein kleines Regenrisiko. Der Schirm gehört heute mit.",
+      "Und vielleicht wird es nass. Nimm den Schirm zur Sicherheit mit.",
+      "Obendrein kann es tröpfeln. Ein Schirm im Rucksack reicht völlig.",
+      "Nass werden musst du nicht. Steck den Schirm einfach ein.",
+      "Außerdem ist Regen möglich. Der kleine Schirm reicht dafür.",
+      "Vielleicht bleibt es trocken, vielleicht nicht. Schirm mitnehmen kostet nichts."
+    ],
+    "wetter": [
+      "{WHENP} fängt es an zu regnen. Nimm den Schirm mit.",
+      "Regen kommt {WHENP}. Lange dauert er nicht.",
+      "Nimm den Schirm mit. {WHENP} brauchst du ihn.",
+      "Kurzer Regen steht an. Geh heute nicht ohne Schirm los.",
+      "{WHENP} regnet es kurz. Der Schirm reicht völlig aus.",
+      "Schirm nicht vergessen. {WHENP} ist es kurz nass."
+    ],
+    "wetter_j": [
+      "Und später regnet es kurz. Schirm einpacken.",
+      "Dazu kommt Regen. Nimm den Schirm mit.",
+      "Regen kommt auch noch dazu. Der Schirm gehört mit.",
+      "Außerdem regnet es. Ohne Schirm gehst du besser nicht los.",
+      "Und Regen ist unterwegs. Denk an den Schirm.",
+      "Kurzer Regen kommt dazu. Schirm einstecken, dann passt es."
+    ],
+    "wetter_long": [
+      "Der Regen bleibt stundenlang. Nimm den großen Schirm mit.",
+      "{WHENP} fängt es an und hört lange nicht auf. Schirm mitnehmen.",
+      "Stundenlanger Regen heute. Nimm den Schirm und feste Schuhe.",
+      "Ein paar Stunden Regen am Stück. Ohne Schirm bleibt nichts trocken.",
+      "{WHENP} regnet es und dann für Stunden weiter. Schirm einpacken.",
+      "Der große Schirm lohnt sich heute. Der Regen zieht sich hin."
+    ],
+    "wetter_long_j": [
+      "Dazu Regen für mehrere Stunden. Nimm den großen Schirm.",
+      "Und dann regnet es stundenlang. Schirm nicht vergessen.",
+      "Außerdem kommt langer Regen. Der Schirm gehört heute dazu.",
+      "Regen über Stunden kommt dazu. Pack den Schirm ein.",
+      "Und der Regen bleibt lange. Ohne Schirm geht heute nichts.",
+      "Dazu stundenlanger Regen. Der große Schirm ist heute richtig."
+    ],
+    "drier": [
+      "Heute hört der Regen noch auf. Danach bleibt es trocken.",
+      "Später klart es auf. Dann kannst du den Schirm zuklappen.",
+      "Nicht mehr lange, dann ist der Regen durch.",
+      "Es regnet jetzt, aber nicht mehr den ganzen Tag.",
+      "Den Schirm brauchst du nur noch eine Weile.",
+      "Irgendwann hört der Regen auf und kommt nicht zurück."
+    ],
+    "drier_j": [
+      "Und der Regen hört bald auf. Danach bleibt es trocken.",
+      "Immerhin lässt der Regen später nach.",
+      "Nass ist es nur noch eine Weile.",
+      "Und irgendwann ist der Regen durch. Dann bleibt es trocken.",
+      "Nass bleibt es nicht den ganzen Tag.",
+      "Gegen Ende des Tages hört der Regen auf."
+    ],
+    "stays_wet": [
+      "Der Regen bleibt den ganzen Tag. Eine trockene Lücke gibt's nicht.",
+      "Heute regnet es durch. Trockene Pausen sind keine dabei.",
+      "Nass bleibt es bis zum Abend. Plan das einfach ein.",
+      "Es regnet ohne Pause. Zieh feste Schuhe an.",
+      "Keine trockene Stunde heute. Zieh dich wasserdicht an.",
+      "Von morgens bis abends Regen. Stell dich darauf ein."
+    ],
+    "stays_wet_j": [
+      "Und es bleibt nass, den ganzen Tag über.",
+      "Dazu Regen ohne Pause, den ganzen Tag lang.",
+      "Trocken bleibt heute nichts. Rechne mit Nässe.",
+      "Außerdem regnet es durchgehend. Feste Schuhe helfen.",
+      "Und nass bleibt es bis abends.",
+      "Dazu Dauerregen, ohne trockene Lücke dazwischen."
+    ],
+    "snow_coming": [
+      "{WHENP} fällt Schnee. Zieh Schuhe mit gutem Profil an.",
+      "Schnee kommt {WHENP}. Ein Schirm hilft dabei nicht, feste Sohlen schon.",
+      "Zieh Stiefel mit Profil an. {WHENP} schneit es.",
+      "Heute fällt noch Schnee. Achte auf griffige Sohlen.",
+      "{WHENP} schneit es. Geh langsam, der Boden ist glatt.",
+      "Schnee ist unterwegs. Wichtig sind heute die Schuhe, nicht der Schirm."
+    ],
+    "snow_coming_j": [
+      "Dazu kommt Schnee. Zieh Schuhe mit Profil an.",
+      "Und später schneit es. Denk an feste Sohlen.",
+      "Außerdem fällt Schnee. Griffige Schuhe sind heute wichtiger als ein Schirm.",
+      "Schnee kommt dazu. Geh langsam, der Boden ist glatt.",
+      "Und dazu Schnee. Stiefel mit Profil sind die richtige Wahl.",
+      "Dazu Schnee. Der Schirm bleibt zu Hause, die Stiefel kommen mit."
+    ],
+    "wet_again": [
+      "Der Regen macht eine Pause und kommt {WHENP} zurück. Behalte den Schirm dabei.",
+      "Zwischendurch bleibt es trocken, {WHENP} regnet es wieder. Lass den Schirm nicht liegen.",
+      "Eine Weile trocken, {WHENP} wieder Regen. Der Schirm bleibt bei dir."
+    ],
+    "wet_again_j": [
+      "Der Regen pausiert nur. Behalte den Schirm dabei.",
+      "Dazu eine Regenpause, dann regnet es wieder."
+    ]
+  },
+  "temp_10": {
+    "perfect": [
+      "Das Outfit macht heute Dienst nach Vorschrift. Nichts kommt dazu, nichts muss weg.",
+      "Die Schichten bleiben, wo sie sind. Der Tag hat halt keine Überraschungen eingeplant.",
+      "Kein Kleidungsstück muss heute umdisponieren. So was gibt's ja auch mal.",
+      "Was du anhast, reicht bis abends. Der Rest des Tages ist Formsache.",
+      "Die Garderobe hat heute frei. Das Wetter liefert eben nichts nach.",
+      "Ein Tag ohne Handgepäck. Das Thermometer hat sich wohl schon festgelegt.",
+      "Das Thermometer steht heute still und hat dazu auch nichts weiter zu sagen.",
+      "Kein Grund für eine zweite Schicht. Die Kurve läuft heute schnurgerade durch.",
+      "Die Garderobenfrage ist morgens geklärt und bleibt es auch. Selten genug.",
+      "Das Wetter hat heute nichts vor. Die Schichten halten einfach ihre Stellung.",
+      "Ein Tag ohne Zwischenstopp am Haken. Die Klamotten bleiben eben, wie sie sind.",
+      "Nichts muss runter, nichts muss drauf. Der Tag hat das schon vorher geklärt.",
+      "Kein Umziehen, kein Umdenken. Am Outfit gibt es heute schlicht nichts zu tun.",
+      "Die Vorhersage hat wenig zu melden. Für die Kleidung ändert sich dadurch nichts.",
+      "Das Outfit hat einen ruhigen Dienst. Dazwischenfunken tut das Wetter heute ja nicht.",
+      "Vom Wetter kommt heute keine einzige Ansage. Die Schichten bleiben also unter sich.",
+      "Der Schrank ist heute schnell wieder zu. Eine Entscheidung, und die Sache steht.",
+      "Angezogen ist angezogen. Am Wetter gibt es heute nichts mehr zu deuten.",
+      "Die Temperatur bleibt flach, die Garderobe bleibt komplett. Mehr gibt der Tag nicht her.",
+      "Heute hat das Wetter einfach mal nichts zu sagen. Die Schichten nehmen das gelassen.",
+      "Die Wetterlage hat heute keinen Punkt auf der Tagesordnung. Das Outfit auch nicht.",
+      "Einmal anziehen, fertig. Das Wetter hat seine Pläne offenbar woanders.",
+      "Der Tagesplan des Wetters ist leer. Die Garderobe hat entsprechend wenig zu tun.",
+      "Zwischen den Schichten gibt es heute nichts zu verhandeln. Das Wetter hält sich zurück.",
+      "Was am Morgen richtig war, bleibt richtig. Das Wetter kennt heute keine Kanten.",
+      "Kein Wechsel im Dienstplan. Die Schichten, die du anhast, machen das heute allein.",
+      "Die Luft hält ihr Niveau, und das Outfit hält seins.",
+      "Ruhiger Tag im Kleiderschrank. Das Wetter hat heute keine Sonderwünsche.",
+      "Heute bleibt alles beim Alten, und zwar wirklich alles. Sogar die Vorhersage langweilt sich.",
+      "Ein glatter Tag ohne Kleiderwechsel. Nachlegen muss heute keine Schicht."
+    ],
+    "arc_colder": [
+      "{GARMENT} geht {WHEN} runter, {WHEN2} wieder rauf, und braucht dann Verstärkung.",
+      "Zwischendurch wird's wärmer, der Abend ist kälter als der Morgen. Eine Schicht extra gehört mit.",
+      "{GARMENT} hat {WHEN} Pause und übernimmt {WHEN2} wieder, diesmal mit Unterstützung.",
+      "Die Schicht macht {WHEN} Feierabend und kommt {WHEN2} zurück, zu zweit.",
+      "Pack noch eine Schicht ein. {WHEN} wird's wärmer, {WHEN2} kälter als jetzt.",
+      "Der Tag räumt {WHEN} eine Schicht ab und legt {WHEN2} zwei drauf."
+    ],
+    "arc_level": [
+      "{GARMENT} macht {WHEN} Pause und {WHEN2} weiter. Dazwischen halt Handgepäck.",
+      "{WHEN} kommt die Schicht runter, {WHEN2} wieder rauf. Behalt sie in Reichweite.",
+      "Der Tag endet, wo er angefangen hat. Dazwischen trägst du {GARMENTA} halt mit.",
+      "{GARMENT} legt {WHEN} eine Pause ein, {WHEN2} geht der Dienst weiter. Nicht weglegen.",
+      "Die Schicht hat {WHEN} kurz frei und ist {WHEN2} wieder im Einsatz.",
+      "Ausziehen {WHEN}, anziehen {WHEN2}, dazwischen bleibt die Schicht am Arm."
+    ],
+    "arc_warmer": [
+      "{GARMENT} macht {WHEN} Feierabend, und zwar für heute endgültig.",
+      "{WHEN} ist Schluss mit der Schicht. Später kühlt's zwar ab, aber nicht genug.",
+      "Einmal ausziehen {WHEN}, und damit hat die Schicht ihren Dienst hinter sich.",
+      "Später kühlt's ein bisschen ab, zurück muss die Schicht deswegen nicht.",
+      "{GARMENTA} brauchst du {WHEN} nicht mehr, und danach auch nicht.",
+      "{WHEN} geht die Schicht in Rente. Der Knick am Abend holt sie nicht zurück."
+    ],
+    "w_scarf": [
+      "Der Schal ist {WHEN} überflüssig. Mütze und Mantel bleiben trotzdem im Dienst.",
+      "{WHEN} wandert der Schal in die Tasche. Der Rest hat noch zu tun.",
+      "Von der ganzen Montur gibt nur der Schal auf. Die Tasche nimmt ihn.",
+      "Nur der Schal hat {WHEN} ausgedient, der Rest der Montur bleibt komplett.",
+      "Ein Schal weniger {WHEN}, sonst ändert sich an der Ausrüstung eben nichts.",
+      "{WHEN} kratzt der Schal nur noch am Hals herum. Ab in den Rucksack."
+    ],
+    "w_coat": [
+      "Die Winterjacke ist {WHEN} fertig und danach vor allem Sperrgut.",
+      "{WHEN} braucht der dicke Mantel einen Platz. Einen kleinen findet er nicht.",
+      "So eine Winterjacke am Arm ist {WHEN} kein Kleidungsstück mehr, sondern Gepäck.",
+      "Der Daunenmantel wird {WHEN} arbeitslos und nimmt dann halt den halben Rucksack ein.",
+      "Die dicke Jacke hört irgendwann auf zu helfen und fängt an zu stören.",
+      "Irgendwo muss die Winterjacke {WHEN} hin, und klein macht sie sich nicht.",
+      "{WHEN} wird aus der Winterjacke ein Möbelstück. Tragbar ist sie dann nur formal.",
+      "Eine Daunenjacke am Arm braucht {WHEN} ja ihren eigenen Platz.",
+      "{WHEN} kündigt die Winterjacke den Dienst. Ab dann reist sie als Frachtgut mit.",
+      "Die Daunen haben {WHEN} Feierabend, das Volumen eben nicht. Plan Stauraum ein.",
+      "Kein Rucksack schluckt eine Winterjacke ganz. Runter kommt sie {WHEN} trotzdem.",
+      "Erst hält die dicke Jacke warm, dann hält sie halt eine Hand besetzt."
+    ],
+    "w_jacket": [
+      "Die Jacke macht {WHEN} Schluss. Danach hängt sie über dem Arm mit.",
+      "{WHEN} hat die Jacke nichts mehr zu tun und sucht sich halt einen Arm.",
+      "Eine leichte Jacke verschwindet wenigstens in jedem Rucksack. {WHEN} muss sie das.",
+      "Runter kommt die Jacke {WHEN}, und danach reist sie am Arm mit.",
+      "Halbtags Jacke, halbtags Ballast. Dazwischen liegt genau ein Reißverschluss.",
+      "Spätestens {WHEN} sucht die Jacke nur noch eine Ablage.",
+      "Vom Kleidungsstück zum Gepäckstück: {WHEN} macht die Jacke diesen Schritt.",
+      "Der Jacke geht {WHEN} die Aufgabe aus. Ein Haken wäre dann halt praktisch.",
+      "Zusammengerollt ist die Jacke ja halb so schlimm. {WHEN} wird das relevant.",
+      "Die Jacke hat heute eben nur einen halben Arbeitstag. Den Rest hängt sie herum.",
+      "Offene Jacke hilft nur kurz. {WHEN} muss sie ganz runter.",
+      "Früher Feierabend für die Jacke, und danach fährt sie als Ballast mit."
+    ],
+    "w_hoodie": [
+      "Der Hoodie landet {WHEN} um die Hüfte. Einen besseren Platz gibt's nicht.",
+      "Ein Hoodie um die Hüfte ist kein Outfit, aber {WHEN} halt die Lösung.",
+      "{WHEN} wird der Hoodie überflüssig und hängt danach einfach nur noch rum.",
+      "Kapuze runter, Hoodie runter: {WHEN} hat das Teil seinen Job erledigt.",
+      "Warm genug ohne Hoodie, und dann trägst du ihn eben in der Hand.",
+      "Aus dem Hoodie wird {WHEN} ein Gürtel. So läuft das halt."
+    ],
+    "w_sweatshirt": [
+      "Das Sweatshirt hat {WHEN} seinen Dienst getan, und dann fängt das Tragen an.",
+      "{WHEN} kommt das Sweatshirt runter und liegt ab dann auf dem Arm.",
+      "Unterm Sweatshirt ist {WHEN} ja genug T-Shirt für den Rest des Tages.",
+      "Eine Schicht zu viel {WHEN}: Das Sweatshirt geht runter und reist mit.",
+      "Zu warm fürs Sweatshirt. Danach ist es einfach nur noch Handgepäck.",
+      "{WHEN} verabschiedet sich das Sweatshirt. Der Arm übernimmt den Transport.",
+      "{WHEN} macht der Pulli dicht. Danach sucht er einen Platz und findet selten einen.",
+      "Der Pulli hat heute einen kurzen Dienst. Das Tragen danach dauert eben länger.",
+      "Um die Hüfte gebunden ist der Pulli {WHEN} wenigstens aus dem Weg.",
+      "Das T-Shirt darunter macht {WHEN} ja allein weiter. Der Pulli geht in Pause.",
+      "Irgendwann ist halt Schluss mit Pulli, und dann ist eine Hand belegt.",
+      "Aus Wärmespender wird {WHEN} Fracht. Der Pulli nimmt das ja gelassen."
+    ],
+    "w_water": [
+      "Die Kleidung hat {WHEN} alle Argumente ausgespielt. Ab da hilft nur Wasser.",
+      "{WHEN} übernimmt die Wasserflasche. Ausziehen geht ja nicht mehr weiter.",
+      "Der Schatten macht {WHEN} Überstunden, die Garderobe hat ihre Möglichkeiten ausgeschöpft.",
+      "Noch heißer {WHEN}, und ausziehen lässt sich nichts mehr. Also Wasser dabeihaben.",
+      "Gegen diese Hitze hat die Garderobe nichts mehr. Die Flasche schon.",
+      "{WHEN} klettert es weiter nach oben. Trinken ist dann der einzige Hebel.",
+      "{WHEN} legt die Hitze nach, und ausziehen ist als Antwort längst durch.",
+      "Die Flasche wird {WHEN} zum wichtigsten Teil der Ausrüstung. Stoff hilft ja nicht mehr.",
+      "Schatten schlägt {WHEN} jedes Kleidungsstück. Trinken schlägt dann eben beides.",
+      "Noch weiter rauf {WHEN}. Der Garderobe fällt dazu nichts mehr ein, dem Wasserhahn schon.",
+      "Weniger geht ja nicht. Also Wasser dabeihaben und den schattigen Weg nehmen.",
+      "{WHEN} zieht die Hitze noch mal an. Dagegen hilft halt nur Flüssigkeit."
+    ],
+    "c_scarf": [
+      "Der Mantel deckt {WHEN} alles ab außer den Hals. Dafür gibt's den Schal.",
+      "Einen Schal einpacken. {WHEN} hört der Mantel am Kragen eben auf.",
+      "Die Lücke zwischen Mütze und Mantel meldet sich {WHEN}. Ein Schal schließt sie.",
+      "Der Schal gehört heute mit, denn der Hals bleibt sonst als Einziger ungeschützt.",
+      "So kalt wird's {WHEN}, dass der Hals eine eigene Schicht braucht.",
+      "{WHEN} zieht es am Kragen. Ein Schal in der Tasche löst das."
+    ],
+    "c_coat": [
+      "Die leichte Jacke kapituliert {WHEN}. Nimm gleich die Winterjacke mit.",
+      "Gegen das, was noch kommt, hilft nur die dicke Jacke. Die leichte nicht.",
+      "{WHEN} rutscht es in den Bereich, wo Daunen nicht mehr übertrieben sind.",
+      "Der dicke Mantel kommt {WHEN} dran. Die Übergangsjacke hat dann eben frei.",
+      "Pack den Wintermantel ein. {WHEN} ist jede dünnere Schicht nur noch Dekoration.",
+      "Die Kälte zieht {WHEN} so an, dass nur noch Daunen mithalten."
+    ],
+    "c_jacket": [
+      "Ein Hoodie hält {WHEN} nichts mehr ab. Eine richtige Jacke gehört mit.",
+      "Kapuzenpulli-Wetter hört {WHEN} auf. Häng dir eine Jacke über den Arm.",
+      "Eine Jacke ins Gepäck. Baumwolle allein kommt gegen die Abkühlung nicht an.",
+      "{WHEN} braucht es etwas Winddichtes. Der Hoodie ist da schlicht das Falsche.",
+      "Zu Hause bleibt die Jacke heute nicht, der Hoodie schafft das allein nicht.",
+      "Über den Hoodie gehört {WHEN} noch eine Jacke. Sonst wird's zugig."
+    ],
+    "c_hoodie": [
+      "Das T-Shirt allein reicht {WHEN} nicht mehr. Ein Hoodie passt in jeden Rucksack.",
+      "{WHEN} fehlt genau eine Schicht. Ein Hoodie füllt die Lücke.",
+      "Der Hoodie gehört heute in den Rucksack, nicht an den Haken.",
+      "{WHEN} wird aus angenehm frisch einfach frisch. Ein Hoodie deckt das ab.",
+      "Kapuze einpacken. {WHEN} kühlt es genau um eine Schicht ab.",
+      "Der Rucksack nimmt {WHEN} einen Hoodie auf. Viel Platz kostet der ja nicht."
+    ],
+    "c_sweatshirt": [
+      "Blanke Arme funktionieren {WHEN} nicht mehr. Ein Sweatshirt im Gepäck erledigt das.",
+      "{WHEN} melden sich die Arme. Ein Sweatshirt beendet die Diskussion.",
+      "Kurze Ärmel halten heute nicht bis zum Schluss durch. Sweatshirt einpacken.",
+      "Ein Sweatshirt wiegt nichts und wird {WHEN} trotzdem gebraucht. Also mitnehmen.",
+      "{WHEN} sinkt es unter die Gänsehautgrenze. Ein Sweatshirt hält dagegen.",
+      "Das Sweatshirt darf {WHEN} wieder ran. Dafür muss es aber mitkommen.",
+      "Ein Sweatshirt im Rucksack ist {WHEN} ja kein Ballast, sondern Vorsorge.",
+      "{WHEN} werden aus angenehmen Armen eben kühle Arme. Ein Sweatshirt kümmert sich darum.",
+      "Pack den Pulli ein, weil kurze Ärmel {WHEN} schlicht zu wenig sind.",
+      "Kurze Ärmel haben heute einen frühen Feierabend. Der Pulli übernimmt danach.",
+      "Ein Pulli auf dem Unterarm sieht albern aus und ist {WHEN} trotzdem richtig.",
+      "{WHEN} rutscht es halt in Pulliwetter. Ohne einen dabei wird der Rückweg zäh."
+    ],
+    "c_relief": [
+      "{WHEN} lässt die Hitze nach. Eine Schicht mehr braucht es deswegen trotzdem nicht.",
+      "Die Hitze macht {WHEN} einen Schritt zurück. Am Outfit ändert das nichts.",
+      "Etwas kühler {WHEN}, aber immer noch warm. Eine Schicht extra wäre halt zu viel.",
+      "Die Spitze ist durch. Warm bleibt es trotzdem, für Ärmel reicht das nicht.",
+      "{WHEN} geht die Temperatur runter, aber nur bis angenehm. Keine Schicht nötig.",
+      "Aus Hitze wird {WHEN} einfach Wärme. Dafür braucht's keine zusätzliche Schicht.",
+      "Der Hitze geht {WHEN} die Luft aus. Für eine Schicht reicht das eben nicht.",
+      "Die Spitze der Hitze hat {WHEN} ihren Auftritt hinter sich. Ärmel werden trotzdem keine gebraucht.",
+      "Aus brütend wird {WHEN} bloß warm. Das ist kein Grund für Stoff.",
+      "Später ist es nur noch warm statt heiß. Ohne Ärmel bleibt es trotzdem angenehm.",
+      "Die Sonne nimmt {WHEN} das Tempo raus. Blanke Arme reichen ja weiterhin.",
+      "Die Hitzewelle knickt {WHEN} ein, bleibt aber Wärme. Keine zusätzliche Schicht im Spiel.",
+      "Erträglicher {WHEN}, und das war's schon. Ein Schichtwechsel steht heute nicht an.",
+      "Vom Höhepunkt der Hitze geht es {WHEN} runter. Bis zu langen Ärmeln aber nicht.",
+      "{WHEN} verliert die Hitze ihre Schärfe. Am Sommeroutfit ändert das halt nichts.",
+      "Heiß bleibt es, nur nicht mehr unangenehm heiß. Ärmel braucht dafür niemand.",
+      "Die schlimmste Stunde ist heute schon vorbei. Warm genug für blanke Arme bleibt es.",
+      "Der Hitzegipfel ist {WHEN} überschritten. Danach ist es eben nur noch warm."
+    ],
+    "perfect_evening": [
+      "Am Abend macht der Tag Kassensturz. Vom Wetter steht nichts mehr offen.",
+      "Was du anhast, bringt dich noch nach Hause. Mehr braucht es ja nicht.",
+      "Die Schichten haben ihren Dienst fast hinter sich. Der Rest ist Heimweg.",
+      "Das Wetter hat für heute Feierabend gemacht und niemandem Bescheid gesagt.",
+      "Ab jetzt läuft nur noch der Abend ab. Am Outfit ändert sich nichts mehr.",
+      "Die Vorhersage hat kaum noch Strecke vor sich. Die Klamotten kommen so durch.",
+      "Für den Rest des Abends bleibt alles, wie es ist. Ziemlich unspektakulär.",
+      "Der Abend hat keine Überraschung mehr im Plan. Die Kleidung kann so bleiben.",
+      "Das Tagesgeschäft ist durch. Was jetzt noch kommt, ändert an den Schichten nichts.",
+      "Die Luft bleibt so, wie sie gerade ist. Für den Heimweg reicht das.",
+      "Spät genug, dass nichts mehr dazwischenkommt. Die Garderobe hat's überstanden.",
+      "Nur noch ein paar Stunden, und die laufen ohne Wetterwechsel ab.",
+      "Von hier bis zur Haustür ändert sich nichts mehr. Kein Nachlegen, kein Ablegen.",
+      "Der Abend ist schon vorsortiert. Die Schichten bleiben genau so, wie sie sind.",
+      "Draußen hat das Wetter längst Schluss gemacht. Ändern tut sich nichts mehr.",
+      "Spätdienst ohne Zwischenfälle. Das Thermometer rührt sich heute nicht mehr.",
+      "Alles, was heute passieren sollte, ist passiert. Die Klamotten bleiben bis zum Schluss.",
+      "Nichts läuft heute noch aus dem Ruder. Das Outfit hat seinen Teil erledigt."
+    ],
+    "perfect_hot": [
+      "Die Kleidung ist hier fertig. Ab jetzt arbeiten Wasser und Schatten.",
+      "Der Hitze sind die Schichten egal. Eine Flasche Wasser nimmt sie ernster.",
+      "Weniger anziehen geht nicht mehr. Bleiben Schatten, Wasser und ein langsameres Tempo.",
+      "Die Garderobe ist am Ende ihres Lateins. Ab hier zählt nur noch Trinken.",
+      "Heiß bleibt heiß, und zwar hartnäckig. Dagegen hilft kein Stoff, nur Schatten.",
+      "Am Outfit gibt's nichts mehr zu optimieren. An der Wassermenge schon.",
+      "Die Hitze hält ihr Niveau. Die Wasserflasche hat damit den wichtigsten Job.",
+      "Schatten ist heute keine Nettigkeit, sondern Infrastruktur.",
+      "So heiß, wie es ist, bleibt es auch. Die Flasche gehört in Reichweite.",
+      "Kein Stück Stoff macht das heute besser. Wasser und ein schattiger Weg schon.",
+      "Der Hitzetag läuft ohne Knick durch. Die Wasserflasche macht dafür Dauerdienst.",
+      "Die Sonne verhandelt heute nicht. Schatten und Wasser sind die einzigen Gegenargumente."
+    ],
+    "perfect_cold": [
+      "Die Winterausrüstung bleibt heute komplett im Dienst. Abziehen lässt sich davon nichts.",
+      "Kalt ist kalt, und daran ändert sich nichts. Die Montur passt so.",
+      "Alles, was du anhast, hat heute seinen Grund. Keine Schicht ist zu viel.",
+      "Die Kälte bleibt stur auf ihrem Stand. Genau dafür ist die Montur da.",
+      "Keine Schicht wird heute überflüssig. Die Kälte macht eben keine Pause.",
+      "Angezogen wie jetzt ist richtig, und das bleibt den Tag über so.",
+      "Die Frostlage hält sich hartnäckig. Aufmachen lohnt sich heute an keiner Stelle.",
+      "Kein Grund, irgendwo einen Reißverschluss zu öffnen. Die Kälte bleibt, wo sie ist.",
+      "Die Kälte hat sich eingerichtet und bleibt. Dafür ist ja alles schon angezogen.",
+      "Mütze bleibt oben, Jacke bleibt zu. Mehr Entscheidungen hat der Tag nicht.",
+      "Was jetzt warm hält, hält auch später warm. Die Kälte bleibt sich treu.",
+      "Frostbeständig angezogen, und dabei bleibt es. Die Kurve rührt sich heute nicht."
+    ],
+    "theme_ny": [
+      "Das Jahr wechselt, das Wetter nicht. Die Schichten von gestern reichen auch heute.",
+      "Gute Vorsätze hat die Garderobe keine. Sie bleibt heute einfach, wie sie ist.",
+      "Silvester ändert am Thermometer nichts. Was anliegt, liegt eben weiter an.",
+      "Ein neues Jahr, dieselben Schichten. Das Wetter macht da keinen Unterschied."
+    ],
+    "theme_ghd": [
+      "Der Murmeltiertag macht seinem Namen Ehre: Das Wetter wiederholt sich einfach weiter.",
+      "Heute wie gestern, morgen vermutlich auch. Die Schichten bleiben in der Schleife.",
+      "Das Murmeltier sieht seinen Schatten, die Kleidung sieht keinen Grund zur Änderung.",
+      "Wiederholung ist heute das Programm. Am Outfit ändert sich dabei genau nichts."
+    ],
+    "theme_pi": [
+      "Pi ist unendlich, der Wetterbericht heute kurz. Das Outfit bleibt unangetastet.",
+      "Der Kreis ist rund, die Kurve heute flach. An den Schichten ändert sich nichts.",
+      "Unendlich viele Nachkommastellen, und trotzdem null Wetterwechsel. Die Kleidung bleibt, wie sie ist.",
+      "Heute geht's um Kreise und Kuchen. Das Wetter liefert dazu eine gerade Linie."
+    ],
+    "theme_force": [
+      "Die Macht hilft heute nicht weiter. Das Wetter hält sich auch ohne sie zurück.",
+      "Der vierte Mai bringt Kostüme, aber keinen Wetterwechsel. Darunter ändert sich nichts.",
+      "Ein Jedi braucht keine zweite Schicht. Heute braucht sie sonst auch niemand.",
+      "In einer weit entfernten Galaxis ändert sich das Wetter. Hier eben nicht."
+    ],
+    "theme_bike": [
+      "Gutes Wetter fürs Rad: Der Fahrtwind ist heute der einzige Wetterwechsel.",
+      "Am Weltfahrradtag hält das Wetter still. Die Kleidung muss unterwegs nichts nachliefern.",
+      "Für die Schichten braucht's heute keine Satteltasche. Draußen bleibt alles, wie es ist.",
+      "Das Rad rollt, das Thermometer nicht. Unterwegs ändert sich an der Kleidung nichts."
+    ],
+    "theme_tdf": [
+      "Etappentag: Das Wetter fährt heute im Feld mit und attackiert nicht.",
+      "Die Tour hat Bergwertungen, das Wetter heute keine. Die Kurve bleibt flach.",
+      "Im Trikot wie auf dem Rad: Was jetzt passt, passt die ganze Etappe.",
+      "Kein Ausreißversuch von der Temperatur. Das Peloton der Schichten bleibt beisammen."
+    ],
+    "theme_okt": [
+      "Wiesnwetter ohne Überraschungen. Die Jankerfrage klärt sich morgens und bleibt dann geklärt.",
+      "Im Zelt ist es warm, draußen bleibt es, wie es ist. Dazwischen liegt eine Schicht.",
+      "Die Wiesn dauert, das Wetter bleibt. Die Trachtenjacke hat heute einen ruhigen Dienst.",
+      "Zwischen Bierzelt und Heimweg ändert das Wetter nichts. Nachschub braucht keine Schicht."
+    ],
+    "theme_spooky": [
+      "Das Kostüm ist gruselig, das Wetter nicht. Darunter bleibt alles, wie es ist.",
+      "Über dem Kostüm bleibt heute jede Schicht liegen. Das Wetter spielt nicht mit.",
+      "Gespenster kommen ohne Wetterwechsel aus. Heute die Kleidung eben auch.",
+      "Zum Fürchten ist höchstens das Kostüm. Am Thermometer tut sich ja nichts."
+    ],
+    "theme_thanks": [
+      "Thanksgiving anderswo, hier ein normaler Novembertag. Die Schichten bleiben, wie sie sind.",
+      "Truthahn gibt's heute woanders. Das Wetter bleibt hier jedenfalls unaufgeregt.",
+      "Ein Feiertag, der hier keiner ist. Am Outfit ändert das ohnehin nichts.",
+      "Während drüben der Braten im Ofen steht, bleibt hier die Temperaturkurve flach."
+    ],
+    "theme_krampus": [
+      "Der Krampus geht heute um, das Wetter bleibt brav. Alles bleibt an.",
+      "Beim Krampuslauf steht man lange draußen. Gut, dass die Kälte ihr Niveau hält.",
+      "Ruten und Glocken sind laut, das Thermometer ist leise. Es rührt sich nichts.",
+      "Kalt genug für Fell und Maske, und dabei bleibt es. Die Montur passt so."
+    ],
+    "theme_nikolo": [
+      "Die Stiefel stehen geputzt vor der Tür. Draußen bleibt das Wetter, wie es ist.",
+      "Nikolo bringt Nüsse und Mandarinen, aber keinen Wetterwechsel. Die Montur bleibt komplett.",
+      "Für den Weg zum Nikolomarkt reicht, was schon anliegt. Das Wetter hält still.",
+      "Ob Nikolo oder nicht: Die Temperaturkurve nimmt davon keine Notiz."
+    ],
+    "theme_xmas": [
+      "Der gute Mantel hat heute genau eine Aufgabe, und die ändert sich nicht.",
+      "Zwischen Kirche und Bescherung ändert das Wetter nichts. Eine Garderobe reicht für beides.",
+      "Weihnachten läuft nach Plan, das Wetter auch. Beides heute ohne Zwischenfälle.",
+      "Die Feiertagsgarderobe hält den Tag durch. Das Wetter liefert keinen Grund dagegen."
+    ]
+  },
+  "precip_10": {
+    "wetter_maybe": [
+      "Ob es regnet, steht noch nicht fest. Der Schirm darf trotzdem mit.",
+      "{WHENP} könnte es losgehen, muss aber nicht. Der Schirm wiegt ja nichts.",
+      "Ein Schirm im Rucksack ist die billigste Versicherung, die es gibt.",
+      "{WHENP} sind die Wolken eine Drohung, keine Ansage. Schirm trotzdem einpacken.",
+      "Vielleicht regnet's {WHENP}. Mit Schirm ist die Frage halt egal.",
+      "Der Schirm fährt heute vermutlich umsonst mit. Vermutlich ist aber kein Versprechen.",
+      "Die Wolken haben sich {WHENP} noch nicht entschieden. Der Schirm kommt vorsichtshalber mit.",
+      "Ein zusammengeklappter Schirm nimmt ja keinen Platz weg. Ein nasser Rücken schon.",
+      "{WHENP} steht Regen auf der Liste, aber eben weit unten. Schirm einstecken reicht.",
+      "Angemeldet hat sich der Regen noch nicht. Mitgehen darf der Schirm trotzdem.",
+      "Es kann tröpfeln, es kann trocken bleiben. Der Schirm deckt halt beide Fälle ab.",
+      "Möglich ist Regen {WHENP}, sicher aber nicht. Ein kleiner Schirm klärt die Frage schon."
+    ],
+    "wetter_maybe_j": [
+      "Dazu vielleicht ein paar Tropfen. Der Schirm fährt zur Sicherheit mit.",
+      "Und Regen ist nicht ausgeschlossen, deshalb gehört der Schirm mit.",
+      "Regen steht im Raum, sicher ist er nicht. Schirm als Versicherung.",
+      "Außerdem ein Regenrisiko, das ein Schirm im Rucksack komplett erledigt.",
+      "Die Wolken halten sich beide Optionen offen. Schirm einstecken.",
+      "Möglicherweise regnet's dazu. Ein Schirm im Rucksack kostet ja nichts.",
+      "Dazu ein Regenrisiko. Dagegen gibt's ja den Schirm.",
+      "Und vielleicht Regen. Der Schirm kommt halt für den Fall mit.",
+      "Dabei könnte es tropfen. Ein Schirm in der Tasche erledigt das schon.",
+      "Der Himmel lässt sich eben nicht festnageln. Mit Schirm ist das egal.",
+      "Obendrein ein bisschen Regenverdacht. Den klärt der Schirm ja nebenbei.",
+      "Und nass könnte es auch noch werden. Ein Schirm deckt das ab."
+    ],
+    "wetter": [
+      "{WHENP} fängt der Regen an. Lange bleibt er nicht, der Schirm reicht.",
+      "Einen Termin hat der Regen {WHENP}, danach wieder frei. Schirm einstecken.",
+      "{WHENP} kommt eine kurze Ladung runter. Dafür gibt's ja den Schirm.",
+      "Heute hat der Schirm einen kurzen Einsatz. Ohne ihn wird's ungemütlich.",
+      "{WHENP} zieht ein Schauer durch. Der Schirm gehört solange in die Hand.",
+      "Kurz, aber nass: {WHENP} geht's los, und der Schirm gehört mit."
+    ],
+    "wetter_j": [
+      "Dazu ein kurzer Schauer, für den der Schirm reicht.",
+      "Und Regen kommt dazwischen, allerdings nur kurz. Schirm mitnehmen.",
+      "Nass wird's zwischendurch, nicht lange. Der Schirm gehört trotzdem mit.",
+      "Außerdem regnet's kurz. Ein Schirm erledigt das nebenbei.",
+      "Und der Schirm hat zwischendurch kurz zu tun. Also einstecken.",
+      "Dazu Regen auf Zeit. Ohne Schirm ist das halt unangenehm."
+    ],
+    "wetter_long": [
+      "Für heute hat sich der Regen eingerichtet, der Schirm macht Dauereinsatz.",
+      "{WHENP} fängt es an und hört dann stundenlang nicht mehr auf.",
+      "Der Schirm macht {WHENP} auf und den Rest des Tages nicht mehr zu.",
+      "Stundenlanger Regen {WHENP}: Der Schirm verdient sich heute sein Geld.",
+      "Das hört so schnell nicht auf. Ohne Schirm wird das heute nichts.",
+      "{WHENP} geht's los und läuft dann durch. Ein Schirm ist Pflicht."
+    ],
+    "wetter_long_j": [
+      "Dazu Regen, der heute keinen Feierabend macht. Schirm mitnehmen.",
+      "Und der Schirm hat heute Dauerdienst, ohne Unterbrechung.",
+      "Stundenlang nass obendrein. Ohne Schirm geht das heute nicht.",
+      "Und nass bleibt es stundenlang, der Schirm kommt nicht zur Ruhe.",
+      "Dabei regnet's durch, ohne Pause. Schirm ist heute Pflicht.",
+      "Regen ohne Ende dazu. Der Schirm bleibt halt den ganzen Tag oben.",
+      "Dazu Regen, stundenlang. Ohne Schirm geht's nicht."
+    ],
+    "drier": [
+      "Der Regen macht früher Schluss als der Tag. Danach bleibt's trocken.",
+      "Irgendwann hat der Regen dann doch genug und hört auf. Der Schirm kriegt Pause.",
+      "Nass ist es nur noch eine Weile, danach trocknet der Schirm vor sich hin.",
+      "Bald hat's der Schirm hinter sich, der Regen zieht nämlich ab.",
+      "Die Wolken räumen später ab. Der Schirm darf dann zusammenklappen.",
+      "Nass ist heute nur eine Zwischenlösung, später hört der Regen auf."
+    ],
+    "drier_j": [
+      "Irgendwann hört der Regen auf, dann klappt der Schirm zu.",
+      "Nasser Anfang, trockener Rest. Der Regen macht eben nicht ewig weiter.",
+      "Außerdem trocknet es ab, der Regen hört von allein auf.",
+      "Und nass bleibt's nicht den ganzen Tag, irgendwann ist Schluss.",
+      "Heute gibt der Regen noch auf, und dann bleibt es trocken.",
+      "Dazu ein Regen mit absehbarem Ende. Später trocknet es ab."
+    ],
+    "stays_wet": [
+      "Der Regen hat sich den Tag freigeräumt. Eine Lücke ist nicht drin.",
+      "Heute bleibt es nass, von jetzt bis zum Feierabend, ohne Unterbrechung.",
+      "Trocken wird es heute nicht mehr. Der Schirm bleibt eben im Dauereinsatz.",
+      "Eine trockene Lücke ist heute nicht eingeplant. Das läuft durch bis abends.",
+      "Pause macht der Schirm heute nicht. So sieht der ganze Tag aus.",
+      "Von oben kommt's durchgehend. Eine trockene Stunde gibt es heute nicht."
+    ],
+    "stays_wet_j": [
+      "Und trocken wird es heute nicht mehr, keine einzige Lücke.",
+      "Dabei bleibt's nass, und zwar den ganzen Tag über, ohne Lücke.",
+      "Außerdem regnet's einfach weiter. Eine trockene Stunde ist nicht dabei.",
+      "Nass bleibt nass, den ganzen Tag. Der Schirm hat Dauerdienst.",
+      "Heute bleibt der Regen einfach da, von vorn bis hinten.",
+      "Eine trockene Pause gibt's heute nicht, das bleibt bis abends so.",
+      "Nass bleibt es, ohne eine einzige Lücke."
+    ],
+    "snow_coming": [
+      "Schnee kommt {WHENP}. Entscheidend sind dann die Sohlen, nicht der Schirm.",
+      "{WHENP} liegt Schnee, und dann geht es nur noch um Grip.",
+      "Ein Schirm bringt im Schnee wenig. Stiefel mit Profil schon.",
+      "{WHENP} kommt Schnee runter. Die Schuhe machen heute die eigentliche Arbeit.",
+      "Der Weg wird {WHENP} glatt. Dagegen hilft Profil, kein Schirm.",
+      "Schneefall {WHENP}: Ab da zählt, was unter den Schuhen ist."
+    ],
+    "snow_coming_j": [
+      "Dazu Schnee. Wichtig sind heute die Schuhe, nicht der Schirm.",
+      "Und es fängt an zu schneien, da zählt nur das Profil.",
+      "Außerdem Schnee, und der macht vor allem den Boden glatt.",
+      "Schnee kommt dazu. Stiefel mit Grip sind heute die halbe Miete.",
+      "Dabei fällt Schnee, und Schirme helfen dagegen bekanntlich wenig.",
+      "Und dazu Schnee. Rutschige Wege sind das eigentliche Thema."
+    ],
+    "wet_again": [
+      "Der Regen legt eine Pause ein und meldet sich {WHENP} zurück. Der Schirm hat noch Dienst.",
+      "Das ist eine Pause, kein Feierabend. {WHENP} regnet es wieder, also bleibt der Schirm in der Hand.",
+      "Erst trocken, {WHENP} dann Runde zwei. Der Schirm ist noch nicht fertig."
+    ],
+    "wet_again_j": [
+      "Der Regen pausiert nur, der Schirm hat noch Dienst.",
+      "Regen macht Pause und kommt wieder. Schirm behalten."
+    ]
+  },
+  "temp_11": {
+    "perfect": [
+      "Heute musst du ausnahmsweise nichts entscheiden. Du stehst trotzdem zwanzig Minuten grübelnd vor dem Schrank.",
+      "Das Wetter macht heute gar nichts. Dein Drang, doch noch was mitzunehmen, ist rein dekorativ.",
+      "Nichts zu tragen, nichts zu planen. Du findest schon einen Grund, trotzdem etwas einzupacken.",
+      "Ein Tag ganz ohne Aufgabe für dich. Genieß das, bevor du dir selbst wieder eine erfindest.",
+      "So bleibt's den ganzen Tag. Kein Ballast, keine Ausrede, kein Umziehen um halb drei.",
+      "Du bist angezogen und fertig. Der Rest des Morgens gehört deiner üblichen Unentschlossenheit.",
+      "Nichts ändert sich heute. Deine Sorgfalt beim Schichtenplanen läuft halt mal komplett ins Leere.",
+      "Dein Outfit passt bis abends. Du stellst es trotzdem zweimal grundsätzlich in Frage.",
+      "Keine Schicht geht heute runter, keine kommt drauf. Du suchst trotzdem schon nach dem Haken.",
+      "Dein Tag hat keine Wetterüberraschung. Du planst ja trotzdem lieber für drei verschiedene.",
+      "Zieh einfach los. Das Grübeln vor dem Schrank bringt heute nun wirklich gar nichts.",
+      "Gleichbleibend, von morgens bis abends. Du misstraust dem ja grundsätzlich, aber diesmal stimmt es.",
+      "Dein Wetter-App-Reflex darf heute ruhen. Es passiert schlicht nichts, was dein Outfit interessieren würde.",
+      "Heute gibt's nichts einzupacken. Du packst trotzdem, weil leere Hände dich nervös machen.",
+      "Die Sache ist entschieden, bevor du anfängst. Dein Schrank bleibt heute ausnahmsweise mal zu.",
+      "Ruhiges Wetter, keine Aufgabe für dich. Genau dann fällt dir ein, dass du eine brauchst.",
+      "Kein Umziehen, kein Nachlegen, kein Mitschleppen. Du findest schon was, worüber du nachdenken kannst.",
+      "Alles bleibt, wie es ist. Deine Neigung zum Zweitpulli ist heute rein emotional begründet.",
+      "So wie du dastehst, stimmt es. Dass dir das reicht, wäre allerdings neu.",
+      "Dein Outfit hat heute keinen Gegner. Trotzdem stehst du da und suchst nach einem.",
+      "Von oben kommt heute nichts Neues. Deine Taschen könnten also mal leer bleiben.",
+      "Los geht's, so wie du bist. Die zweite Meinung vom Fenster brauchst du nicht.",
+      "Kein Grund, irgendwas mitzunehmen. Du nimmst trotzdem was mit, und zwar aus Prinzip.",
+      "Heute passiert wettermäßig genau gar nichts. Du machst daraus trotzdem ein Thema.",
+      "Ein Tag zum Durchziehen, ohne Nachbesserung. Deine Ersatzjacke bleibt heute halt sinnlos im Rucksack.",
+      "Deine Kleidung braucht heute keine Betreuung. Du betreust sie natürlich trotzdem den ganzen Tag.",
+      "Von früh bis spät dasselbe. Dein Bauchgefühl meldet trotzdem Zweifel an, wie meistens.",
+      "Einmal anziehen, fertig. An deiner Kleidung musst du den Rest des Tages nichts nachbessern.",
+      "Wettermäßig ist heute Ruhe. Deine innere Checkliste läuft trotzdem, wie jeden Morgen um diese Zeit.",
+      "Nichts davon braucht eine Entscheidung von dir. Du triffst trotzdem drei, alle völlig folgenlos."
+    ],
+    "arc_colder": [
+      "{GARMENTA} ziehst du {WHEN} aus, {WHEN2} wieder an — und dann fehlt dir noch eine Schicht.",
+      "{WHEN} runter, {WHEN2} wieder drauf, und dann reicht's eben nicht. Pack eine Schicht extra ein.",
+      "Angezogen für den Morgen, kälter wird der Abend. Nimm eine Schicht extra mit.",
+      "Du legst {WHEN} ab, greifst {WHEN2} wieder zu und frierst trotzdem. Eine Schicht extra löst das.",
+      "Zwei Schichten, nicht eine: {WHEN2} kommt die alte zurück und tut nur so, als reiche sie.",
+      "Es endet kälter, als du rechnest. Pack die zweite Schicht trotzdem ein."
+    ],
+    "arc_level": [
+      "{GARMENT} macht heute nur Pause, keinen Feierabend. Behalt die Schicht bei dir, statt sie irgendwo abzulegen.",
+      "{WHEN} runter, {WHEN2} wieder rauf. Nicht liegen lassen — genau da scheiterst du sonst jedes Mal.",
+      "Du ziehst die Schicht {WHEN} aus und {WHEN2} wieder an. Dazwischen trägst du sie halt.",
+      "Der Tag endet, wo er anfängt. Die Schicht kommt {WHEN} runter und {WHEN2} zurück — behalt sie.",
+      "Leg dich gleich darauf fest, die Schicht zu behalten. {WHEN2} willst du sie wieder, garantiert.",
+      "Abgelegt, rumgetragen, wieder angezogen. Und nein, diesmal vergisst du die Schicht nicht im Café."
+    ],
+    "arc_warmer": [
+      "{GARMENTA} ziehst du {WHEN} aus, und das war's. Abends kühlt's kurz, du merkst es nicht.",
+      "{WHEN} kommt die Schicht runter und bleibt unten. Der Knick am Abend ist reine Formsache.",
+      "Du legst {WHEN} ab und ziehst nichts mehr nach. Dein Vorsorgereflex kann heute mal frei nehmen.",
+      "Einmal ausziehen reicht heute völlig. Du suchst am Abend trotzdem einen Grund, dich wieder einzupacken.",
+      "{GARMENT} braucht dich {WHEN} nicht mehr, und abends auch nicht. Spar dir das vorsorgliche Wiederanziehen.",
+      "Die Schicht kommt runter und bleibt unten. Heute musst du nicht nachlegen."
+    ],
+    "w_scarf": [
+      "Der Schal kommt {WHEN} runter. Danach hängt er am Arm, weil du wieder keine Tasche dabeihast.",
+      "{WHEN} nimmst du den Schal ab, alles andere bleibt dran. Und nein, verlieren gilt diesmal nicht.",
+      "Runter kommt nur der Schal, mehr nicht. Du packst trotzdem gleich den halben Schrank ein.",
+      "{WHEN} darf der Schal weg vom Hals, falls du ausnahmsweise an eine Tasche gedacht hast.",
+      "Halsfrei {WHEN}: Schal ab, Mütze und Mantel bleiben. Du willst natürlich sofort alles auf einmal ablegen.",
+      "Nur der Schal kommt weg, der Rest bleibt an dir. Du übertreibst sonst gern in beide Richtungen."
+    ],
+    "w_coat": [
+      "Die Winterjacke kommt {WHEN} runter und ist ab dann Handgepäck. Deins, den ganzen Nachmittag.",
+      "Die Daunenjacke hat {WHEN} ausgedient, und dann hast du einen Schlafsack am Arm. Plan das ein.",
+      "Dicke Jacke aus, Arm voll. Du sagst jetzt, du legst sie irgendwo ab, und tust es nie.",
+      "Der Mantel ist {WHEN} nur noch Ballast. Du schleppst ihn trotzdem bis abends mit dir rum.",
+      "Die Daunenjacke ziehst du irgendwann aus, und dann gehört sie den Rest des Tages deinem Arm.",
+      "Wohin mit dem Mantel {WHEN}? Darüber denkst du jetzt nicht nach und ärgerst dich später doppelt.",
+      "Irgendwann fliegt die Winterjacke runter. Ab da schleppst du ein Möbelstück durch die Stadt.",
+      "{WHEN} hat die dicke Jacke fertig. Ein Haken im Café ist ja keine Aufbewahrungsstrategie.",
+      "Der Wintermantel kommt {WHEN} runter. Du könntest einen Rucksack mitnehmen, tust es aber wieder nicht.",
+      "Zu warm für Daunen {WHEN}. Und dann stehst du da, mit einem Arm voller Jacke.",
+      "Die Winterjacke ist {WHEN} zu viel. Klein macht sie sich eben nicht, und du planst das nie ein.",
+      "Ausziehen musst du {WHEN} sowieso. Die Frage ist halt, wohin mit dem ganzen Volumen."
+    ],
+    "w_jacket": [
+      "Die Jacke kommt {WHEN} runter. Danach trägst du sie, weil wieder kein Rucksack dabei ist.",
+      "Spätestens {WHEN} ist die Jacke zu warm. Du behältst sie an, bis dir wirklich heiß ist.",
+      "Jacke aus {WHEN}, Hand belegt bis Feierabend. Ein Rucksack hätte das gelöst, aber gut.",
+      "Du brauchst die Jacke {WHEN} nicht mehr. Um die Hüfte binden gilt auch als Lösung, zugegeben.",
+      "Irgendwann ist die Jacke zu viel, und dann trägst du sie halt. Wie an den meisten Tagen.",
+      "Kurzer Arbeitstag für die Jacke. Du merkst es erst, wenn dir längst viel zu warm ist.",
+      "Irgendwann hast du die Jacke in der Hand. Vorher schwitzt du noch eine ganze Weile.",
+      "{WHEN} gehört die Jacke in den Rucksack. In deinen passt sie, falls du einen dabeihast.",
+      "Die Jacke macht {WHEN} Schluss. Dein Arm übernimmt, weil du das ja nie anders planst.",
+      "Ohne Jacke geht's {WHEN} besser. Bis du das zugibst, vergehen allerdings noch drei Straßen.",
+      "Zieh die Jacke aus, bevor sie klebt. Du wartest damit erfahrungsgemäß viel zu lange.",
+      "Warm genug ohne Jacke {WHEN}. Sie braucht dann aber einen Platz, und zwar deinen."
+    ],
+    "w_hoodie": [
+      "Der Hoodie kommt {WHEN} runter. Und dann hängt er den Rest des Tages an dir dran.",
+      "{WHEN} ist der Hoodie zu warm. Du ziehst ihn aus, bindest ihn um und nennst das Stil.",
+      "Hoodie aus {WHEN}. Was drunter ist, muss heute alleine funktionieren — hoffentlich hast du daran gedacht.",
+      "Du schwitzt {WHEN} erst zehn Minuten zu lange, bevor du den Hoodie endlich ausziehst. Jedes Mal.",
+      "Der Hoodie arbeitet heute nur halbtags. Du trägst ihn danach spazieren, statt ihn einfach einzupacken.",
+      "Irgendwann fliegt der Hoodie runter, und ab da ist deine Hand belegt. Ein Beutel hätte geholfen."
+    ],
+    "w_sweatshirt": [
+      "Der Pulli muss {WHEN} weg. Du merkst das fünf Minuten später als alle anderen, aber egal.",
+      "Das Sweatshirt ist {WHEN} zu viel. Dann trägst du es herum und suchst eine Ablage.",
+      "Pulli runter {WHEN}, und wohin damit? Du hast wieder nichts dabei, wo er reinpassen würde.",
+      "Du behältst den Pulli {WHEN} viel zu lange an, weil Ausziehen dir wie Aufgeben vorkommt.",
+      "Irgendwann ist der Pulli fällig. Bis dahin hältst du tapfer durch, und niemand dankt es dir.",
+      "Das Sweatshirt landet {WHEN} auf deinem Arm und bleibt dort, bis du abends zu Hause bist.",
+      "{WHEN} reicht das T-Shirt drunter völlig. Der Pulli sucht sich dann halt deinen Arm.",
+      "Zieh den Pulli aus, bevor du klebst. Bei dir passiert das grundsätzlich andersrum.",
+      "Ein T-Shirt drunter wäre heute clever. Du entscheidest das wie immer fünf Minuten zu spät.",
+      "{WHEN} ist der Pulli zu warm. Ohne Beutel hängt er dann den ganzen Nachmittag an dir.",
+      "Der Pulli hat heute nur einen halben Arbeitstag. Den Rest trägst du ihn eben spazieren.",
+      "Nach dem Ausziehen fängt das Tragen an. Ein Rucksack wäre die Lösung, wie letzte Woche schon."
+    ],
+    "w_water": [
+      "Kleidung hilft dir heute nicht weiter. Wasser, Schatten, langsamer — du machst natürlich genau das Gegenteil.",
+      "Es geht {WHEN} noch höher. Trink was, bevor du wieder behauptest, du hättest keinen Durst gehabt.",
+      "{WHEN} ist Schatten keine Option mehr, sondern Pflicht. Deine Flasche steht übrigens noch in der Küche.",
+      "Ausziehen geht nicht mehr. Bleiben Wasser und Schatten, und ja, das gilt auch für dich.",
+      "Nimm Wasser mit. Du kennst die Nummer: erst kein Durst, dann drei Stunden Kopfschmerzen.",
+      "Heiß, und {WHEN} noch heißer. Trink früher als du denkst, später vergisst du es sowieso.",
+      "{WHEN} legt die Hitze noch zu. Trink jetzt, nicht erst, wenn dir schwindelig wird.",
+      "Runter geht nichts mehr, also hoch mit der Flasche. Deine steht wohl noch im Regal.",
+      "Schatten ist {WHEN} kein Luxus mehr. Dein Weg führt natürlich schnurgerade durch die pralle Sonne.",
+      "Noch heißer {WHEN}. Du könntest langsamer gehen, machst aber wie immer das genaue Gegenteil.",
+      "Trink mehr, als dir sinnvoll vorkommt. Dein Durstgefühl meldet sich heute viel zu spät.",
+      "Noch mal heißer {WHEN}. Ausziehen geht ja nicht mehr, trinken schon, falls du was dabeihast."
+    ],
+    "c_scarf": [
+      "Schal einpacken. Der Mantel hört am Hals auf, und {WHEN} merkst du genau das.",
+      "{WHEN} zieht's dir in den Kragen. Ein Schal löst das, liegt aber bei dir zu Hause.",
+      "Dein Hals ist heute das Problem, nicht dein Mantel. Nimm einen Schal mit, oder frier eben.",
+      "Der Schal liegt griffbereit, und du gehst gleich links dran vorbei. {WHEN} tut dir das leid.",
+      "Ohne Schal geht das heute nicht gut aus. Du probierst es trotzdem, ich kenn dich ja.",
+      "Pack den Schal ein, statt ihn nur anzuschauen. {WHEN} ist er kein Zubehör mehr."
+    ],
+    "c_coat": [
+      "Die Winterjacke, nicht die leichte. Du greifst gleich nach der falschen, ich seh's schon kommen.",
+      "{WHEN} reicht die dünne Jacke nicht mehr. Nimm die dicke, auch wenn sie dir übertrieben vorkommt.",
+      "Heute ist Daunentag. Dein Kompromissjäckchen bleibt zu Hause, so gern du es auch mitnehmen würdest.",
+      "Du glaubst, die leichte Jacke reicht. {WHEN} weißt du es besser. Nimm gleich den Wintermantel.",
+      "Wintermantel einpacken oder anziehen, egal. Nur bitte nicht wieder die Übergangsjacke.",
+      "Es kippt {WHEN} in echte Kälte. Die dünne Jacke ist Dekoration — nimm heute die richtige."
+    ],
+    "c_jacket": [
+      "Ein Hoodie ist keine Jacke. Das lernst du {WHEN} wieder, obwohl du's längst dreimal gelernt hast.",
+      "Ohne Jacke geht's {WHEN} nicht mehr. Nimm eine mit, auch wenn's jetzt noch angenehm ist.",
+      "Nimm eine Jacke mit. Auf deinen Hoodie setzt du sonst wieder eine gute Stunde zu lang.",
+      "Du willst mit dem Hoodie raus. Kannst du machen — {WHEN} suchst du dann eine Jacke.",
+      "Jacke in die Tasche, jetzt gleich. Später stehst du davor, überlegst, und dann ist's zu spät.",
+      "Die Jacke könntest du mitnehmen. Du nimmst stattdessen den Hoodie und nennst das dann Optimismus."
+    ],
+    "c_hoodie": [
+      "Nimm einen Hoodie mit. Bloße Arme und Abendluft sind eine Kombination, die du jährlich neu testest.",
+      "{WHEN} sind kurze Ärmel keine gute Idee mehr. Ein Hoodie im Rucksack kostet dich genau nichts.",
+      "Du denkst, du brauchst keinen Hoodie. {WHEN} denkst du anders, aber dann hängt er zu Hause.",
+      "Ein Hoodie passt in jeden Rucksack. Deiner bleibt trotzdem am Haken, weil du Platz sparen wolltest.",
+      "Hoodie-Wetter kommt noch. Du kannst ihn mitnehmen oder später erklären, warum du das nicht getan hast.",
+      "Ohne Hoodie stehst du {WHEN} ziemlich blöd da. Er wiegt nichts, nur schleppst du eben ungern."
+    ],
+    "c_sweatshirt": [
+      "Dein T-Shirt-Mut hält heute nicht durch. Pack einen Pulli ein, bevor du wieder tapfer sein musst.",
+      "{WHEN} sind kurze Ärmel vorbei. Ein Sweatshirt in die Tasche, und der Abend ist dir egal.",
+      "Nimm ein Sweatshirt mit. Ja, jetzt fühlt sich das albern an. Später nicht mehr, wie üblich.",
+      "Du gehst gleich ohne Pulli raus, stimmt's? {WHEN} fällt dir dieser Satz wieder ein.",
+      "Blanke Arme funktionieren heute nur begrenzt. Ein Sweatshirt im Beutel wiegt weniger als dein Trotz.",
+      "Ein Sweatshirt reicht, mehr braucht's nicht. Nur genau dieses eine Teil vergisst du ja jedes Mal.",
+      "Pack einen Pulli ein. Deine Arme melden sich {WHEN} schon ganz von allein.",
+      "Mit kurzen Ärmeln kommst du {WHEN} nicht mehr durch. Ein Sweatshirt im Beutel klärt das.",
+      "Der Pulli müsste nur mitkommen. Genau daran scheitert es bei dir aber zuverlässig.",
+      "Kurze Ärmel halten {WHEN} nicht mehr. Ein Sweatshirt wiegt nichts, deine Sturheit dafür einiges.",
+      "Ein Pulli in den Rucksack, jetzt gleich. Später erinnerst du dich daran und hast ihn nicht.",
+      "Ohne Pulli wird der Rückweg ungemütlich. Du weißt das ja und tust trotzdem wieder nichts."
+    ],
+    "c_relief": [
+      "Die schlimmste Hitze ist {WHEN} durch. Eine Schicht drüber brauchst du deswegen trotzdem nicht.",
+      "{WHEN} wird's erträglich. Keine Schicht kommt dazu, und du suchst trotzdem nach einer Aufgabe.",
+      "Es kühlt runter, bleibt aber warm. Die Jacke bleibt zu Hause, egal was dein Reflex sagt.",
+      "Atmen geht {WHEN} wieder. Nach einem Pulli greifen musst du deswegen halt trotzdem nicht.",
+      "Die Hitze lässt nach, und das war's. Kein Grund, jetzt vorsorglich nach Ärmeln zu suchen.",
+      "Warm bleibt es, nur eben nicht mehr brutal. Für Umziehen reicht das nicht.",
+      "Die Spitze der Hitze ist {WHEN} vorbei. Eine Schicht mehr braucht das trotzdem nicht.",
+      "Backofen war gestern, {WHEN} ist es einfach warm. Kurze Ärmel reichen dafür völlig.",
+      "Etwas kühler {WHEN}, aber ehrlich warm. Dein Griff zum Pulli wäre heute deutlich verfrüht.",
+      "Die Hitze geht runter, nicht weg. Ärmel brauchst du keine, egal wie erleichtert du bist.",
+      "Erträglicher {WHEN}, mehr nicht. Du planst schon die lange Hose, dabei bleibt es ja warm.",
+      "Der Höhepunkt der Hitze ist durch. Nachlegen musst du an deinen Schichten trotzdem nichts.",
+      "Weniger heiß, gleich warm. Die zusätzliche Schicht, an die du jetzt denkst, wäre Unsinn.",
+      "{WHEN} lässt der schlimmste Teil nach. An deinem Outfit ändert das genau nichts.",
+      "Die brutale Phase endet {WHEN}. Trotzdem bleibt es warm genug, dass keine Schicht dazukommt.",
+      "Aufatmen ist erlaubt, Umziehen nicht nötig. Warm bleibt es ja weiterhin, auch wenn du anders hoffst.",
+      "Angenehmer ja, kühl nein. Dein Reflex, jetzt einen Pulli zu suchen, geht wieder zu weit.",
+      "Die Luft wird {WHEN} wieder atembar. Ärmel bleiben trotzdem kurz, solange du draußen bist."
+    ],
+    "perfect_evening": [
+      "Der Tag ist durch. Die letzten Stunden hält deine Kleidung locker aus.",
+      "Ab jetzt passiert nichts mehr. Dein drittes Outfit heute war also wirklich nicht nötig.",
+      "Für den Rest des Abends bleibt alles, wie es ist. Umziehen lohnt sich nicht mehr.",
+      "Viel Abend ist nicht mehr übrig. Deine große Kleiderfrage hat sich damit von selbst erledigt.",
+      "Der Rest des Tages ist Formsache. Du hast dich heute schon oft genug umentschieden.",
+      "Draußen bleibt es so, wie es jetzt ist. Falls du überhaupt noch mal rausgehst.",
+      "Die letzten Stunden ändern nichts mehr. Dein Morgen-Ich hat heute ausnahmsweise mal richtig gelegen.",
+      "Nichts kommt mehr nach. Was noch ansteht, schaffst du genau so, wie du dastehst.",
+      "Der Abend hält, was der Nachmittag angefangen hat. Nachlegen musst du dafür nichts mehr.",
+      "Heute Abend ist die Kleiderfrage beendet. Du warst ja ohnehin kaum zwanzig Minuten draußen.",
+      "Ein letzter Weg, und das war's. Dafür ziehst du dich jetzt bitte nicht noch mal um.",
+      "Nach Hause kommst du so, wie du losgegangen bist. Falls du überhaupt losgegangen bist.",
+      "Zum Tagesende hin passiert nichts mehr. Du könntest also einfach so gehen, wie du bist.",
+      "Jetzt noch umziehen wäre reiner Aktionismus. Das Wetter macht bis Mitternacht keinen Mucks.",
+      "Was noch kommt, ist überschaubar. Deine Kleidung hält das aus, auch dieses vierte Mal.",
+      "Abends ändert sich am Wetter nichts mehr. An deinen Plänen vermutlich schon, das ist deine Sache.",
+      "Die restlichen Stunden sind entschieden. Du hast heute genug Zeit vor dem Spiegel verbracht.",
+      "Für den Heimweg reicht genau das, was du anhast. Mehr braucht es heute nicht."
+    ],
+    "perfect_hot": [
+      "Diese Hitze bleibt, wie sie ist. Weniger anziehen geht nicht, also Wasser und Schatten.",
+      "An der Kleidung kannst du heute nichts mehr drehen. An deiner Tagesplanung dagegen schon.",
+      "Gleichbleibend heiß. Dein Plan, das mittags einfach zu ignorieren, hat noch nie funktioniert.",
+      "Der Stoff hat sich erledigt, jetzt zählen Trinken und Schatten. Du hast natürlich keinen Durst.",
+      "Bleib im Schatten, trink früher als nötig. Deine Erledigungen könnten auch bis abends warten.",
+      "Durchgehend heiß, den ganzen Nachmittag. Du hast dir trotzdem drei Wege quer durch die Stadt vorgenommen.",
+      "Kleidung hat heute nichts mehr zu bieten. Deine Wasserflasche schon, wenn du sie mitnimmst.",
+      "Die Sonne verhandelt heute nicht. Schieb halt, was geht, in die kühlen Stunden.",
+      "Nichts davon lässt sich noch ausziehen. Bleibt nur langsam gehen und viel trinken.",
+      "Dauerhitze ohne Pause. Dein Plan sieht Mittagssonne vor, weil du ihn gestern Abend gemacht hast.",
+      "Wasser gehört heute mit, Schatten auch. Dein Ehrgeiz darf ausnahmsweise mal zu Hause bleiben.",
+      "Heiß bleibt heiß, stumpf und durchgehend. Stell dein Programm darauf ein, nicht deine Kleidung."
+    ],
+    "perfect_cold": [
+      "Was du anhast, ist richtig und bleibt richtig. Du zweifelst ja trotzdem bis zur Haustür.",
+      "Die Kälte bleibt konstant. Deine Zweifel an der dicken Jacke sind es leider auch.",
+      "Einmal richtig angezogen, und das hält den ganzen Tag. Nachbessern musst du heute nichts.",
+      "Gleichmäßig kalt, ohne Ausreißer nach oben. Die Schicht, die du anhast, war richtig.",
+      "Heute ist nichts zu verhandeln. Du überlegst im Flur trotzdem noch mal komplett neu.",
+      "Bis zum Abend bleibt es frostig. Alles, was schon an dir dranhängt, darf dranbleiben.",
+      "So kalt, so bleibt's. Dünner ginge heute theoretisch, würde dich aber den ganzen Tag ärgern.",
+      "Die dicke Jacke hat heute Recht behalten, ausnahmsweise mal von morgens bis abends.",
+      "Durchgehend Frost. Dein Gefühl, übertrieben angezogen zu sein, hält bis zur ersten Kreuzung.",
+      "Mütze und Jacke bleiben, wo sie sind. Du zupfst halt trotzdem den ganzen Tag daran.",
+      "Nichts wird heute milder. Was du morgens entschieden hast, trägt dich eben durch den ganzen Tag.",
+      "Kalt und stabil, bis in den Abend. Umziehen wäre heute reine Beschäftigungstherapie."
+    ],
+    "theme_ny": [
+      "Das Wetter macht heute keine Vorsätze. Es bleibt einfach, wie es ist, anders als du.",
+      "Steht dein Outfit für heute Nacht? Gut, am Wetter ändert sich nämlich nichts mehr.",
+      "Gleichbleibend bis Mitternacht. Deine Vorsätze halten erfahrungsgemäß nicht mal so lange wie diese Wetterlage.",
+      "Draußen ändert sich nichts mehr. Deine Liste für nächstes Jahr wird ja trotzdem wieder lang."
+    ],
+    "theme_ghd": [
+      "Heute wie gestern, morgen vermutlich auch. Das Wetter hat sich halt festgefahren, wie du im Flur.",
+      "Schon wieder ändert sich nichts. Zieh das Gleiche an wie gestern, es stimmt weiterhin.",
+      "Dasselbe Wetter, dieselbe Grübelei vor dem Schrank. Eins von beidem könntest du abstellen.",
+      "Der Tag wiederholt sich wettermäßig. Deine Entscheidung von gestern war richtig und ist es immer noch."
+    ],
+    "theme_pi": [
+      "Konstant bis auf mehrere Stellen hinterm Komma. Du rechnest trotzdem vorsichtshalber noch mal nach.",
+      "Heute ist das Wetter berechenbar. Deine Entscheidung im Flur ist es nach wie vor nicht.",
+      "Rund, gleichmäßig, ohne Überraschung. Für so einen Tag brauchst du wirklich keine zweite Jacke.",
+      "Ein gleichmäßiger Tag ohne Ende hinterm Komma. Deine Zweifel daran sind mathematisch nicht zu retten."
+    ],
+    "theme_force": [
+      "Die Wetterlage steht fest, ganz ohne dein Zutun. Widerstand im Flur bringt heute ebenfalls nichts.",
+      "Konstant von morgens bis abends. Deine Ahnung, dass da noch was kommt, täuscht dich halt.",
+      "Vertrau ausnahmsweise dem, was du anhast. Deine Gefühle sagen heute erwiesenermaßen nichts Nützliches.",
+      "Alles bleibt auf Kurs. Du bist der einzige Unsicherheitsfaktor, und das schon vor dem Frühstück."
+    ],
+    "theme_bike": [
+      "Ruhiges Radwetter, den ganzen Tag. Deine Ausrede von heute Morgen hält der Lage nicht stand.",
+      "Kein Wind, kein Umschwung, nichts. Das Rad steht trotzdem seit März unbenutzt im Keller.",
+      "Gleichmäßig warm und trocken. Für die Strecke, die du dir vornimmst, reicht das dreimal.",
+      "Nichts am Wetter spricht heute gegen das Rad. Deine Liste von Gründen kennen wir ja schon."
+    ],
+    "theme_tdf": [
+      "Die Wetterlage fährt heute im Feld mit, ohne Ausreißer. Du kannst dich ganz aufs Treten konzentrieren.",
+      "Flache Etappe, wettermäßig. Deine Beine sind das Einzige, was heute noch Widerstand leistet.",
+      "Konstant über die ganze Strecke. Ein Trikotwechsel unterwegs gehört heute wirklich nicht zum Plan.",
+      "Bergauf ändert sich am Wetter auch nichts. Deinen Ausreden fällt schon noch was Neues ein."
+    ],
+    "theme_okt": [
+      "Gleichbleibend frisch, den ganzen Tag. Dirndl und Lederhose halten das aus, deine Planung eher nicht.",
+      "Am Wetter ändert sich nichts. Was du jetzt anhast, trägt dich durch den ganzen Festtag.",
+      "Stabil von morgens bis Mitternacht. Im Zelt ist es ohnehin wärmer, als deine Planung vorgesehen hat.",
+      "Ein ruhiger Tag, wettermäßig. Alles andere heute liegt halt ganz allein an deinen Entscheidungen."
+    ],
+    "theme_spooky": [
+      "Gleichbleibend kühl bis in die Nacht. Dein Kostüm hat für Wetter noch nie Platz gelassen.",
+      "Am Wetter ändert sich heute nichts Gruseliges. An deiner Jackenlogik wie jedes Jahr aber auch nichts.",
+      "Unverändert kühl bis spät. Die Jacke übers Kostüm ruiniert weniger, als du jetzt glaubst.",
+      "Kein Umschwung heute Nacht. Frieren fürs Kostüm ist eine Entscheidung, und du triffst sie wieder."
+    ],
+    "theme_thanks": [
+      "Ruhige Wetterlage, so wie drüben am langen Wochenende. Hier ist es halt ein normaler Donnerstag.",
+      "Gleichbleibend kühl, den ganzen Tag. Deine Jacke muss heute keine Extrarunde drehen.",
+      "Kein Umschwung, kein Aufwand. Danke sagen könntest du heute mal deiner Jacke, die hält durch.",
+      "Wettermäßig ist heute nichts los, drüben feiern sie trotzdem. Du ziehst dich einfach normal an."
+    ],
+    "theme_krampus": [
+      "Durchgehend kalt. Der Krampus führt Buch, und deine dünne Jacke steht da schon länger drin.",
+      "Frostig bleibt es den ganzen Abend. Wer ohne Mütze losgeht, landet heute halt auf der Liste.",
+      "Gleichbleibend kalt, ohne Pause. Deine Kleiderentscheidungen dieses Jahr waren teilweise wirklich grenzwertig.",
+      "Kalt bleibt es, den ganzen Abend. Ob du dich passend anziehst, notiert heute ausnahmsweise jemand."
+    ],
+    "theme_nikolo": [
+      "Beständig kalt, den ganzen Tag. In die Stiefel vor der Tür passt übrigens auch eine Mütze.",
+      "Draußen bleibt alles, wie es ist. Die Stiefel stehen geputzt da, du gehst trotzdem in Sneakern.",
+      "Gleichmäßig frostig bis abends. Wer brav ist, zieht die Mütze an, bevor die Tür aufgeht.",
+      "Die Kälte hält sich hartnäckig. Was du heute anziehst, entscheidet, wie der Weg zur Arbeit läuft."
+    ],
+    "theme_xmas": [
+      "Stabil kalt, den ganzen Feiertag. Die gute Jacke hat heute genau eine Aufgabe und macht sie.",
+      "Nichts ändert sich bis zum Abend. Deine dünne Festtagsjacke war trotzdem wieder die erste Wahl.",
+      "Durchgehend kalt draußen. Deine Festtagsjacke sieht gut aus und wärmt ungefähr wie Geschenkpapier.",
+      "Frostig von früh bis spät. Zwischen Tür und Angel ziehst du dir trotzdem nichts Vernünftiges an."
+    ]
+  },
+  "precip_11": {
+    "wetter_maybe": [
+      "Regen ist {WHENP} gut möglich. Der Schirm kostet dich nichts außer ein bisschen Stolz.",
+      "Vielleicht regnet's, vielleicht auch nicht. Du wettest wieder dagegen und lässt den Schirm stehen.",
+      "{WHENP} könnte es regnen. Einmal umsonst getragen ist billiger als einmal falsch gehofft.",
+      "Kann regnen, muss nicht. Dein Bauchgefühl liegt hier ungefähr bei null, also nimm den Schirm.",
+      "Du guckst gleich raus und entscheidest dich falsch. Schirm einpacken deckt beide Fälle ab.",
+      "Die Regenwahrscheinlichkeit reicht für einen Schirm, nur nicht für deine Überzeugung. Nimm ihn trotzdem mit.",
+      "{WHENP} kann es nass werden. Dein Schirm steht im Flur und bleibt da wohl auch.",
+      "Sicher ist der Regen nicht, möglich schon. Du legst dich trotzdem wieder auf trocken fest.",
+      "Ein Schirm in der Tasche kostet nichts. Deine Überzeugung, ihn nicht zu brauchen, schon.",
+      "Nimm den Schirm mit, {WHENP} könnte es losgehen. Du hältst das jetzt halt für übertrieben.",
+      "Womöglich regnet es, womöglich nicht. Bei dieser Frage lagst du zuletzt selten richtig.",
+      "Der Himmel hält sich {WHENP} beide Möglichkeiten offen. Dein Schirm sollte das auch tun."
+    ],
+    "wetter_maybe_j": [
+      "Dazu vielleicht Regen. Nimm den Schirm, meckern darfst du später.",
+      "Und Regen ist gut möglich. Dein Schirm bleibt trotzdem im Flur.",
+      "Dazu kann's nass werden. Pack den Schirm ein, ohne Diskussion.",
+      "Regen ist möglich, mehr nicht. Reicht bei dir für nasse Schuhe.",
+      "Und es könnte regnen. Du nennst das überschaubar, bis du drinstehst.",
+      "Außerdem ein Regenrisiko. Schirm einpacken dauert zehn Sekunden, deine Ausrede länger.",
+      "Dazu vielleicht Regen. Nimm den Schirm, du Optimist.",
+      "Obendrauf ein Regenrisiko. Dein Schirm bleibt trotzdem zu Hause.",
+      "Und vielleicht Regen. Der Schirm passt ja in jede Tasche.",
+      "Nass kann's dazu werden. Du wettest wie immer dagegen.",
+      "Dazu Regentropfen, vielleicht. Schirm einstecken wäre halt das Vernünftige.",
+      "Möglicher Regen obendrein. Du entscheidest dich gleich wieder falsch."
+    ],
+    "wetter": [
+      "{WHENP} regnet es. Der Schirm steht neben der Tür, du gehst gleich links dran vorbei.",
+      "Regen {WHENP}, nicht lange. Trotzdem lang genug, dass dein Nichtmitnehmen sich heute rächt.",
+      "Nimm den Schirm mit. {WHENP} fängt's an, und du behauptest nachher, das kam überraschend.",
+      "Kurzer Regen {WHENP}. Mit Schirm kommst du trocken durch, ohne eben nicht.",
+      "Es regnet gleich eine Runde. Schirm einpacken, sonst wartest du wieder unter irgendeinem Vordach.",
+      "Der Schirm passt in jede Tasche. Deiner bleibt {WHENP} zu Hause und du irgendwo stehen."
+    ],
+    "wetter_j": [
+      "Dazu kommt Regen. Den Schirm lässt du wieder liegen, klar.",
+      "Und dann regnet's, kurz. Ohne Schirm stehst du trotzdem doof da.",
+      "Obendrauf eine Runde Regen. Nimm den Schirm, nicht die Hauseingänge.",
+      "Dazu Regen, nicht lang. Lang genug für deine übliche Fehlentscheidung.",
+      "Regen kommt noch dazu. Der Schirm kostet dich nur Vorausdenken.",
+      "Und nass gibt's obendrauf. Den Schirm nimmst du trotzdem nicht mit.",
+      "Dazu Regen, kurz. Ohne Schirm stehst du wieder rum."
+    ],
+    "wetter_long": [
+      "Der Regen bleibt stundenlang. Dein Plan, das auszusitzen, funktioniert heute ausnahmsweise mal überhaupt nicht.",
+      "{WHENP} fängt's an und hört so schnell nicht auf. Schirm mitnehmen, kein Sprint rettet dich.",
+      "Stundenlang nass. Zwischen die Tropfen zu rennen ist keine Strategie, auch wenn du's ständig versuchst.",
+      "Du wartest gleich wieder ab, dass es aufhört. Es hört stundenlang nicht auf. Schirm einpacken.",
+      "Der Schirm verdient sich heute sein Geld. Du musst ihn nur aus dem Flur mitnehmen.",
+      "{WHENP} setzt Dauerregen ein. Deine Jacke allein schafft das nicht, egal wie wasserdicht du sie nennst."
+    ],
+    "wetter_long_j": [
+      "Dazu Dauerregen. Schneller gehen bringt dich heute auch nicht trocken durch.",
+      "Und der Regen bleibt, stundenlang. Den Schirm brauchst du wirklich.",
+      "Und Regen ohne Pause. Abwarten hilft nicht, so gern du's tust.",
+      "Dazu stundenlang nass. Der Schirm ist dein einziger vernünftiger Gedanke heute.",
+      "Nass von oben, stundenlang. Trockene Füße sind heute reines Wunschdenken.",
+      "Regen am Stück obendrauf. Nimm den Schirm, sonst wird's eine Geduldsübung.",
+      "Dazu Stunden Regen. Nimm den Schirm, echt jetzt."
+    ],
+    "drier": [
+      "Der Regen hört auf. Du gehst natürlich genau in dem Moment los, in dem er noch fällt.",
+      "Später ist es trocken. Dein Timing sorgt trotzdem dafür, dass du den nassen Teil erwischst.",
+      "Es zieht ab. Du könntest kurz warten, aber Warten war noch nie deine große Stärke.",
+      "Gleich hört's auf. Zehn Minuten Geduld, und du kämst trocken durch — hast du aber nicht.",
+      "Das Nasse ist bald durch. Du rennst trotzdem gleich los und beschwerst dich anschließend über beides.",
+      "Es klart auf. Du klebst trotzdem am Fenster und rechnest mit dem Schlimmsten."
+    ],
+    "drier_j": [
+      "Und der Regen hört auf. Du gehst eine Viertelstunde zu früh.",
+      "Dazu trocknet es später ab. Deine Hektik heute Morgen war umsonst.",
+      "Obendrein Entwarnung beim Regen. Deine Stimmung bleibt trotzdem länger grau.",
+      "Und es klart auf. Du hast es nur zu eilig dafür.",
+      "Bald ist Schluss mit nass. Deine Geduld reicht fast so weit.",
+      "Dazu gibt's trockene Luft. Abwarten könntest du, machst du aber nicht.",
+      "Trocken wird's noch. Kein Grund für dein Drama."
+    ],
+    "stays_wet": [
+      "Das bleibt so, den ganzen Tag. Dein Plan war schon nass, bevor du ihn hattest.",
+      "Keine trockene Lücke, nirgends. Du suchst trotzdem den halben Tag danach.",
+      "Es regnet durch. Die Pause, auf die du gleich wartest, kommt heute schlicht nicht.",
+      "Den ganzen Tag nass. Bei den Schuhen hast du heute Morgen schon falsch entschieden, vermute ich.",
+      "Durchgehend Regen. Du planst gerade eine Lücke ein, die es heute einfach nicht gibt.",
+      "Das hört nicht mehr auf. Richte dich darauf ein, statt stündlich wieder rauszuschauen."
+    ],
+    "stays_wet_j": [
+      "Und nass bleibt's. Deine Hoffnung auf eine Regenpause kannst du abschreiben.",
+      "Dazu Regen ohne Ende. Du wartest sonst auf eine Lücke vergebens.",
+      "Obendrein nasse Füße, falls du bei den Schuhen wieder optimistisch warst.",
+      "Aufhören tut das nicht. Dein Plan hat damit nicht gerechnet.",
+      "Dazu bleibt es nass, komplett. Keine Lücke zum Rausreden.",
+      "Regen ohne Pause obendrauf. Deine übliche Wetterwende fällt heute aus.",
+      "Nass bleibt es. Deine Lücke kommt heute nicht."
+    ],
+    "snow_coming": [
+      "{WHENP} schneit es. Deine glatten Sohlen kennen wir beide, also nimm heute die mit Profil.",
+      "Schnee {WHENP}. Der Schirm hilft dir null, Schuhe mit Grip schon — falls du welche findest.",
+      "Es schneit {WHENP}. Du gehst gleich in Sneakern los und übst dann öffentlich Eiskunstlauf.",
+      "Zieh Stiefel an, nicht das Übliche. {WHENP} liegt Schnee, und dein Schuhwerk entscheidet den Tag.",
+      "Schnee kommt noch. Griffige Sohlen, kein Schirm — und ja, das heißt umziehen vor dem Losgehen.",
+      "Dein Schirm bleibt heute nutzlos. {WHENP} kommt Schnee, wichtig ist nur, was unter dir ist."
+    ],
+    "snow_coming_j": [
+      "Dazu Schnee. Profil statt Schirm — nicht deine Sneaker.",
+      "Und dann schneit's. Du greifst wie üblich zu den falschen Schuhen.",
+      "Obendrein Schnee. Nicht nass, sondern rutschig — wie deine Sohlen.",
+      "Dazu kommt Schnee. Profil schlägt heute Stil, dir zum Trotz.",
+      "Und Schnee obendrauf. Stiefel statt Sneaker, wie jedes Jahr nicht.",
+      "Schnee kommt dazu. Der Schirm nützt nichts, deine Schuhwahl dafür alles.",
+      "Dazu Schnee. Stiefel, nicht deine üblichen Schuhe."
+    ],
+    "wet_again": [
+      "Es hört auf, du erklärst den Regen für erledigt, und {WHENP} geht's wieder los. Der Schirm steht dann dort, wo du gefeiert hast.",
+      "Gleich kommt eine trockene Pause, in der du den Schirm irgendwo vergisst. {WHENP} regnet es wieder.",
+      "Der Regen pausiert, und du hältst das für ein Versprechen. {WHENP} ist er zurück, deine Überraschung auch."
+    ],
+    "wet_again_j": [
+      "Der Regen pausiert nur. Der Schirm bleibt irgendwo liegen.",
+      "Der Regen kommt wieder, kaum dass du Entwarnung gibst."
+    ]
+  }
+}
