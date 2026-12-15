@@ -218,12 +218,13 @@ def row_classes(view, v, tag=False):
             row = "flex flex--row gap--none"
             words = f"w--[92cqw] {wclass}"
             if view == "full" and not tag:
-                # The daytime row yields height to wrapped text. Keep the
+                # Size the row to its contents so width-limited sprites on the X
+                # stay with the forecast. Let panels shrink for wrapped text. Keep the
                 # portrait caps and bring pairs closer together in landscape.
                 width = 33 if k == 2 else col
                 image_width = 33 if k == 2 else img
-                row += " landscape:h--[86cqh] landscape:h--min-[0cqh]"
-                panel += f" landscape:w--[{width}cqw] landscape:h--full landscape:flex--center-y"
+                row += " landscape:h--min-[0cqh]"
+                panel += f" landscape:w--[{width}cqw] landscape:h--max-full"
                 image = (f"portrait:w--[{img}cqw] portrait:h--max-[{ih}cqh] "
                          f"landscape:w--[{image_width}cqw] landscape:h--min-[0cqh]")
             if side and case != "bare":
