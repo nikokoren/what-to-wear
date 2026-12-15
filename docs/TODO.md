@@ -7,7 +7,7 @@
   and accepted rain and snow based on prior use.
 - [x] Match the release weather URL to the tested two-day beta forecast.
 - [x] Review and add the English and German 2.0 changelog to About.
-- [ ] Add a contact method to About.
+- [x] Add a contact method to About.
 - [ ] Build and validate 2.0.0, then follow the rollout in `docs/MIGRATION.md`.
 
 The older notes below describe earlier builds. This checklist supersedes
