@@ -232,21 +232,26 @@ was. Appended after the drawings block by prototypes/panels/build.py.
       {%- if wet == 0 and outfit contains '_dry' and ev_stop > ev_start and h.is_day[ev_start] == 1 -%}
         {%- assign needed = ev_stop | minus: ev_start | times: 2400 | at_most: 7200 -%}
         {%- assign first_end = ev_start | plus: 1 -%}
+        {%- comment %} Start clear and require at least two thirds of daylight hours
+        to be clear. Only count sunshine ending after a clear hour. {%- endcomment %}
         {%- assign seconds = 0 -%}
+        {%- assign daylight_hours = 0 -%}
+        {%- assign clear_hours = 0 -%}
         {%- for j in (first_end..ev_stop) -%}
-          {%- comment %} Use sky at the start of each hour and sunshine at its end.
-          A single partly cloudy or unknown daylight hour rules out sunglasses. {%- endcomment %}
           {%- assign sky_idx = j | minus: 1 -%}
           {%- if h.is_day[sky_idx] == 1 -%}
+            {%- assign daylight_hours = daylight_hours | plus: 1 -%}
             {%- assign sky_code = h.weather_code[sky_idx] -%}
-            {%- unless sky_code == 0 or sky_code == 1 -%}
-              {%- assign seconds = 0 -%}
+            {%- if sky_code == 0 or sky_code == 1 -%}
+              {%- assign clear_hours = clear_hours | plus: 1 -%}
+              {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+            {%- elsif forloop.first -%}
               {%- break -%}
-            {%- endunless -%}
-            {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+            {%- endif -%}
           {%- endif -%}
         {%- endfor -%}
-        {%- if seconds >= needed -%}
+        {%- assign min_clear = daylight_hours | times: 2 | plus: 2 | divided_by: 3 -%}
+        {%- if seconds >= needed and clear_hours >= min_clear -%}
           {%- assign ev_slugs = ev_slugs | append: '_sun' -%}
         {%- endif -%}
       {%- endif -%}
