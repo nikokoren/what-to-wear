@@ -1,7 +1,16 @@
 # To do
 
-Parked work for the complete rewrite. Each item carries enough context
-to pick it up cold.
+## 2.0 release checklist
+
+- [x] Artwork complete. All 27 sprites are in place.
+- [x] Beta testing complete. The owner confirmed the layouts and sunglasses
+  and accepted rain and snow based on prior use.
+- [ ] Match the release weather URL to the tested two-day beta forecast.
+- [ ] Add a contact method to About and review the English and German changelog.
+- [ ] Build and validate 2.0.0, then follow the rollout in `docs/MIGRATION.md`.
+
+The older notes below describe earlier builds. This checklist supersedes
+their artwork and beta testing tasks.
 
 ## Where we left off (October 2026)
 
@@ -127,7 +136,7 @@ error stays as it is: that one needs the reader to act.
 
 ### French, as 2.1 (owner, October 2026)
 
-France only. The plumbing is in (base strings in `lang/fr.json`: errors,
+France only. The plumbing is in (base strings in `lang/drafts/fr.json`: errors,
 time words, garments; the drawing labels in `prototypes/panels/lang/fr.json`,
 „Maintenant“ and „dès 13 h“; garments and their pronouns in
 `prototypes/fact-flavour/lang/fr.json`; the error screen in `src/shared.liquid`).
