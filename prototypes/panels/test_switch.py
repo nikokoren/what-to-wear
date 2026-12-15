@@ -643,6 +643,23 @@ for code, suffix in [(1, "dry_sun"), (2, "dry"), (61, "rain"), (71, "snow")]:
         html = render(mode, current={"is_day": 1, "weather_code": code})
         expect(f"{mode} WMO {code}", f'jacket_{suffix}.png"' in html)
 
+# Even a full hour of sunshine cannot override a partly cloudy sky.
+# Check the start and a later daylight hour after the sunshine threshold.
+for code, allowed in [(0, True), (1, True), (2, False), (3, False), (None, False)]:
+    for offset in (0, 3):
+        codes = [0] * 24
+        codes[11 + offset] = code
+        html = render("visual", hourly={**sun, "weather_code": codes})
+        expect(f"daytime sky {code} at +{offset}h", ("tee_pants_dry_sun.png" in html) == allowed)
+        expect("next outfit's clouds leave the earlier sweater alone", "sweater_dry_sun.png" in html)
+        tomorrow_codes = [0] * 48
+        tomorrow_codes[36 + offset] = code
+        html = render2(hourly={**weather, "weather_code": tomorrow_codes}, **munich)
+        expect(f"tomorrow sky {code} at +{offset}h", ("jacket_dry_sun.png" in html) == allowed)
+night_clouds = [0] * 41 + [2] * 7
+expect("clouds after sunset do not veto tomorrow noon",
+       "jacket_dry_sun.png" in render2(hourly={**weather, "weather_code": night_clouds}, **munich))
+
 for end, expected in [(2399, False), (2400, True)]:
     duration = [0] * 24
     duration[9:12] = [3600, 2400, end]

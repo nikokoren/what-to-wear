@@ -234,7 +234,17 @@ was. Appended after the drawings block by prototypes/panels/build.py.
         {%- assign first_end = ev_start | plus: 1 -%}
         {%- assign seconds = 0 -%}
         {%- for j in (first_end..ev_stop) -%}
-          {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+          {%- comment %} Use sky at the start of each hour and sunshine at its end.
+          A single partly cloudy or unknown daylight hour rules out sunglasses. {%- endcomment %}
+          {%- assign sky_idx = j | minus: 1 -%}
+          {%- if h.is_day[sky_idx] == 1 -%}
+            {%- assign sky_code = h.weather_code[sky_idx] -%}
+            {%- unless sky_code == 0 or sky_code == 1 -%}
+              {%- assign seconds = 0 -%}
+              {%- break -%}
+            {%- endunless -%}
+            {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+          {%- endif -%}
         {%- endfor -%}
         {%- if seconds >= needed -%}
           {%- assign ev_slugs = ev_slugs | append: '_sun' -%}

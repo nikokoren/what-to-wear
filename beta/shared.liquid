@@ -1588,7 +1588,15 @@ prototypes/; the comments explaining it are there. Don't edit by hand.
           {%- assign first_end = begin_idx | plus: 1 -%}
           {%- assign seconds = 0 -%}
           {%- for j in (first_end..stop_idx) -%}
-            {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+                        {%- assign sky_idx = j | minus: 1 -%}
+            {%- if h.is_day[sky_idx] == 1 -%}
+              {%- assign sky_code = h.weather_code[sky_idx] -%}
+              {%- unless sky_code == 0 or sky_code == 1 -%}
+                {%- assign seconds = 0 -%}
+                {%- break -%}
+              {%- endunless -%}
+              {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+            {%- endif -%}
           {%- endfor -%}
           {%- if seconds >= needed -%}{%- assign use_sun = true -%}{%- endif -%}
         {%- endif -%}
@@ -1871,7 +1879,15 @@ prototypes/; the comments explaining it are there. Don't edit by hand.
         {%- assign first_end = ev_start | plus: 1 -%}
         {%- assign seconds = 0 -%}
         {%- for j in (first_end..ev_stop) -%}
-          {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+                    {%- assign sky_idx = j | minus: 1 -%}
+          {%- if h.is_day[sky_idx] == 1 -%}
+            {%- assign sky_code = h.weather_code[sky_idx] -%}
+            {%- unless sky_code == 0 or sky_code == 1 -%}
+              {%- assign seconds = 0 -%}
+              {%- break -%}
+            {%- endunless -%}
+            {%- assign seconds = seconds | plus: h.sunshine_duration[j] -%}
+          {%- endif -%}
         {%- endfor -%}
         {%- if seconds >= needed -%}
           {%- assign ev_slugs = ev_slugs | append: '_sun' -%}
