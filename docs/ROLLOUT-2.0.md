@@ -54,3 +54,15 @@ Save and publish, then Force Refresh. With the same data and settings, outfits a
 - **Session 2** — Check URL order, line breaks, location and both language links. If necessary, restore the single saved weather URL while keeping the transitional markup.
 - **Session 3** — Restore [transitional shared markup](https://raw.githubusercontent.com/nikokoren/what-to-wear/92fd4b370238e95d9b96c8d053dfb568d605e04f/release/2.0.0/step1/shared.liquid) first, keeping both URLs. Confirm it has propagated before reverting the polling box.
 - **Full rollback** — Only restore the original 1.x markup once the old single URL is working across installations. Old markup cannot read the two-feed payload.
+
+## Optional notice for older forks after migration
+
+The workflow starts idle. Merging it does not start the countdown. Wait until session 3 is complete and existing installations have refreshed successfully. This affects **anyone** still loading the old root outfit URLs. Their drawings will show the notice for 28 days. Cached screens may update later. Customized forks can keep their outfits using the [legacy instructions](../legacy/v1/README.md).
+
+1. Once this workflow is on the default branch, open [Actions → Legacy refork notice](https://github.com/nikokoren/what-to-wear/actions/workflows/refork.yml). Choose **Run workflow** and select **main**. Other branches skip the job.
+2. Run **preview** first. Open the run log and review the 58 names. Confirm Actions can push to main under your repository rules. Preview checks the files without writing to main.
+3. After migration, run **start** once. Check the successful commit and the UTC due time in `.github/refork-state.json` on main. Seven days later the next scheduled check replaces the drawings. Restoration is due 28 days after the replacement run. Checks run every six hours at minute 37 UTC and can be delayed by GitHub.
+4. To stop the countdown choose **cancel**. To skip the wait choose **activate**. To end an active notice immediately choose **restore**. Cancellation and restoration remove the state file and leave scheduling idle. Do not disable the workflow while the notice is visible.
+5. Check the run and main commit after each transition. If a scheduled push fails, review the run log. A rejected push leaves main unchanged. Scheduled checks retry due transitions. Resolve unexpected file changes before retrying. Confirm the restore commit and absence of the state file before considering the notice finished.
+
+The [file list](../tools/refork-files.sha256) covers only legacy outfit PNGs. The workflow verifies the reviewed notice and archived originals by SHA-256. It leaves 404.png, refork.png, sprites/, legacy/ and release/ unchanged. Run `python3 tools/test_refork.py` to simulate the entire lifecycle in a temporary Git repository.

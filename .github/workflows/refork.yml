@@ -1,0 +1,40 @@
+name: Legacy refork notice
+
+on:
+  schedule:
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'preview lists files, start waits 7 days, activate replaces immediately, cancel stops waiting, restore ends the notice'
+        required: true
+        type: choice
+        default: preview
+        options: [preview, start, activate, cancel, restore]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: legacy-refork-notice
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check legacy files and apply any requested or due transition
+        env:
+          ACTION: ${{ github.event_name == 'schedule' && 'tick' || inputs.action }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          python3 tools/refork.py "$ACTION"
+          if [ "$(git rev-parse HEAD)" != "$before" ]; then
+            git push origin HEAD:refs/heads/main
+          fi
