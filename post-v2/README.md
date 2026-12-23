@@ -5,7 +5,7 @@ After both feeds work on a device and the migration wait has elapsed,
 use this folder's shared.liquid for Step 3 in TRMNL's Shared markup box.
 If Step 3 is already live, replace only Shared markup.
 
-Before publishing, put approved, flattened PNGs in sprites/ on main.
+For beta, add approved, flattened PNGs to sprites/ on beta. Merge them to main before production.
 From a clean checkout of that revision with tools/requirements.txt installed, run
 
     python3 tools/build_theme_step3.py
@@ -26,3 +26,10 @@ Tomorrow's separate evening preview retains the v2 behavior.
 
 This builder targets the pinned release/2.0.0/shared.liquid only.
 For rollback after migration paste that unmodified slim file.
+
+## Christmas preview
+
+Use preview-xmas.liquid only in a v2 beta fork's Shared markup box.
+It loads sprites from beta and forces Christmas with the current weather.
+The builder regenerates both files. After merging the artwork to main,
+use shared.liquid for Step 3. It follows the calendar and loads from main.

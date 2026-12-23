@@ -2,6 +2,7 @@
 import json
 from liquid import Environment
 from build_release import render, screens
+from check_sprites import BANDS, timestamp_for
 from build_theme_step3 import BASE, ROOT, OUT, SLUGS, build, inventory, selector
 
 source = BASE.read_text()
@@ -45,3 +46,31 @@ for available, prefix, suffix in [(SLUGS, "xmas_", "_sun"),
     expected = prefix + "coat_dry" + suffix
     assert result.strip() == expected + "|" + expected, repr(result[-120:])
 print("Passed 27 variants, four release views and sunny Christmas fallback tests")
+
+
+for preview in (False, True):
+    markup = OUT.with_name("preview-xmas.liquid").read_text() if preview else OUT.read_text()
+    branch = "beta" if preview else "main"
+    assert f"/refs/heads/{branch}/sprites/" in markup
+    page = env.from_string(markup + "{{ sprite_slug }}|{{ panel_slugs }}")
+    for day in ("12-23", "12-24", "12-25", "12-26"):
+        holiday = preview or day in ("12-24", "12-25")
+        for slug in sorted(SLUGS):
+            band, weather = next((b, slug[len(b)+1:]) for b in BANDS if slug.startswith(b + "_")
+                                 and slug[len(b)+1:] in ("dry", "dry_sun", "rain", "snow"))
+            temp = BANDS[band]
+            code = dict(dry=3, dry_sun=0, rain=61, snow=73)[weather]
+            date = "2026-" + day
+            wx["current"].update(time=date+"T10:00", apparent_temperature=temp,
+                                 temperature_2m=temp, weather_code=code)
+            wx["hourly"].update(time=[date+f"T{i:02}:00" for i in range(24)],
+                                apparent_temperature=[temp]*24, temperature_2m=[temp]*24,
+                                weather_code=[code]*24)
+            result = page.render(IDX_0=wx, IDX_1=texts, trmnl=dict(plugin_settings=dict(custom_fields_values=cfg),
+                                 system=dict(timestamp_utc=timestamp_for(day)), user=dict(utc_offset=0),
+                                 device=dict(width=800))).strip()
+            available = art["xmas"] if holiday else set()
+            match = next((s for s in (slug, slug.removesuffix("_sun")) if s in available), None)
+            target = "xmas_" + match if match else slug
+            assert result.split("|")[:2] == [target, target], (day, slug, result, target)
+print("Passed Christmas and adjacent days for scheduled and beta markup")

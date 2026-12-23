@@ -70,3 +70,9 @@ if __name__ == "__main__":
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(build(source, art))
     print(OUT, OUT.stat().st_size, {t: len(s) for t, s in art.items()})
+    # Preview today with live weather, without changing the production calendar.
+    preview = OUT.read_text().replace("/refs/heads/main/sprites/", "/refs/heads/beta/sprites/")
+    key = "{%- assign theme_whitelist = '' -%}"
+    preview = preview.replace(key, "{%- assign active_theme = 'xmas' -%}\n" + key)
+    OUT.with_name("preview-xmas.liquid").write_text(
+        "{%- comment -%}BETA ONLY. Christmas forced every day.{%- endcomment -%}\n" + preview)

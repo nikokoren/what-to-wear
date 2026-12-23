@@ -740,6 +740,9 @@ prototypes/; the comments explaining it are there. Don't edit by hand.
 {%- if today_md == '12-24' or today_md == '12-25' -%}{%- assign active_theme = 'xmas' -%}{%- endif -%}
 
 {%- assign theme_whitelist = '' -%}
+{%- if active_theme == 'xmas' -%}
+{%- assign theme_whitelist = ',bundled_dry,bundled_dry_sun,bundled_snow,coat_dry,coat_dry_sun,coat_snow,extreme_heat_dry,extreme_heat_dry_sun,extreme_heat_rain,heat_dry,heat_dry_sun,heat_rain,jacket_dry,jacket_dry_sun,jacket_rain,jacket_snow,sweater_dry,sweater_dry_sun,sweater_rain,tee_pants_dry,tee_pants_dry_sun,tee_pants_rain,tee_shorts_dry,tee_shorts_dry_sun,tee_shorts_rain,' -%}
+{%- endif -%}
 
 {%- assign is_steady = false -%}
 {%- if scenario == 'perfect' -%}
